@@ -1,0 +1,1 @@
+package com.repairhub.backend.repository; import org.springframework.data.jpa.repository.JpaRepository; import com.repairhub.backend.domain.WebhookEvent; import java.util.*; public interface WebhookEventRepository extends JpaRepository<WebhookEvent,UUID>{Optional<WebhookEvent> findByEventId(String eventId);boolean existsByEventId(String eventId);}

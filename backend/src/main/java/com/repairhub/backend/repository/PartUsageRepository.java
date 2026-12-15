@@ -1,0 +1,1 @@
+package com.repairhub.backend.repository; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; import java.time.Instant; import com.repairhub.backend.domain.*; import com.repairhub.backend.common.*; public interface PartUsageRepository extends JpaRepository<PartUsage, UUID> { List<PartUsage> findByTicketIdAndReturnedAtIsNull(UUID ticketId); }

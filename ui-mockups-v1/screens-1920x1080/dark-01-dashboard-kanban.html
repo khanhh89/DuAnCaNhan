@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ServiceDesk — Tổng quan vận hành</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-primary": "#47dcc4",
+            "error-container": "#ffdad6",
+            "surface-container-highest": "#e0e3e5",
+            "surface-container-high": "#e6e8ea",
+            "on-primary-fixed-variant": "#005046",
+            "tertiary-container": "#ec9700",
+            "on-tertiary-fixed": "#2a1700",
+            "on-primary": "#ffffff",
+            "surface-dim": "#d8dadc",
+            "surface-container-low": "#f2f4f6",
+            "on-secondary-fixed": "#061d2e",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-fixed-variant": "#653e00",
+            "primary-fixed-dim": "#47dcc4",
+            "on-tertiary": "#ffffff",
+            "primary": "#006b5d",
+            "secondary": "#4c6174",
+            "tertiary-fixed-dim": "#ffb95f",
+            "on-secondary-container": "#506578",
+            "surface-tint": "#006b5d",
+            "outline": "#6c7a76",
+            "on-background": "#191c1e",
+            "surface": "#f7f9fb",
+            "on-error-container": "#93000a",
+            "on-error": "#ffffff",
+            "tertiary": "#855300",
+            "primary-container": "#0fbfa8",
+            "outline-variant": "#bbcac5",
+            "surface-bright": "#f7f9fb",
+            "on-surface": "#191c1e",
+            "background": "#f7f9fb",
+            "on-primary-container": "#00473e",
+            "inverse-surface": "#2d3133",
+            "on-secondary": "#ffffff",
+            "error": "#ba1a1a",
+            "primary-fixed": "#6af9e0",
+            "secondary-fixed-dim": "#b3c9df",
+            "tertiary-fixed": "#ffddb8",
+            "on-tertiary-container": "#5a3700",
+            "surface-variant": "#e0e3e5",
+            "secondary-fixed": "#cfe5fc",
+            "on-primary-fixed": "#00201b",
+            "on-surface-variant": "#3c4a46",
+            "on-secondary-fixed-variant": "#34495b",
+            "inverse-on-surface": "#eff1f3",
+            "secondary-container": "#cce2f9",
+            "surface-container": "#eceef0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "margin": "1.5rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "label-md": ["Be Vietnam Pro"],
+            "body-lg": ["Inter"],
+            "headline-md": ["Be Vietnam Pro"],
+            "title-md": ["Be Vietnam Pro"],
+            "label-lg": ["Be Vietnam Pro"],
+            "label-sm": ["Be Vietnam Pro"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Be Vietnam Pro"],
+            "headline-lg-mobile": ["Be Vietnam Pro"],
+            "headline-sm": ["Be Vietnam Pro"]
+          },
+          "fontSize": {
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .kanban-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .kanban-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .kanban-scroll::-webkit-scrollbar-thumb {
+      background: #bbcac5;
+      border-radius: 9999px;
+    }
+  </style>
+
+<style id="servicedesk-viewport-1920x1080">
+/* Ban duyet chuan Full HD 1920x1080: app shell tran viewport,
+   sidebar co dinh chieu cao man hinh, vung chinh cuon doc khi xem tren trinh duyet 1920x1080. */
+html,body{width:100%;}
+body{min-height:100vh;}
+@media (min-width:1400px){
+  aside{position:sticky !important;top:0;height:100vh !important;}
+}
+</style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Mobile Drawer Overlay -->
+<div class="fixed inset-0 bg-on-secondary-fixed/50 z-30 hidden lg:hidden" id="mobile-overlay" onclick="toggleSidebar()"></div>
+<!-- SideNavBar -->
+<aside class="fixed top-0 left-0 h-screen w-64 bg-on-secondary-fixed dark:bg-inverse-surface border-r border-outline-variant dark:border-outline flex flex-col justify-between p-4 z-40 transition-transform duration-200 -translate-x-full lg:translate-x-0" id="sidebar">
+<div>
+<!-- Brand Logo -->
+<div class="flex items-center justify-between px-2 py-3 mb-6">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-primary-container flex items-center justify-center text-on-primary-fixed">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">build_circle</span>
+</div>
+<div>
+<span class="text-headline-md font-headline-md text-on-primary dark:text-inverse-on-surface tracking-tight block leading-none">ServiceDesk</span>
+<span class="text-label-sm font-label-sm text-secondary-fixed-dim mt-1 block">Quản lý trung tâm</span>
+</div>
+</div>
+<button aria-label="Đóng menu" class="lg:hidden text-secondary-fixed-dim hover:text-on-primary" onclick="toggleSidebar()">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Điều hướng chính" class="space-y-1.5">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-primary-container/15 text-primary-container dark:text-inverse-primary font-bold text-label-lg font-label-lg transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+<span>Tổng quan</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-secondary-fixed-dim dark:text-surface-variant hover:bg-primary-container/15 hover:text-on-primary text-label-lg font-label-lg transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined" data-icon="devices">devices</span>
+<span>Tiếp nhận thiết bị</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-secondary-fixed-dim dark:text-surface-variant hover:bg-primary-container/15 hover:text-on-primary text-label-lg font-label-lg transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined" data-icon="build">build</span>
+<span>Phiếu sửa chữa</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-secondary-fixed-dim dark:text-surface-variant hover:bg-primary-container/15 hover:text-on-primary text-label-lg font-label-lg transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined" data-icon="inventory_2">inventory_2</span>
+<span>Kho linh kiện</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-secondary-fixed-dim dark:text-surface-variant hover:bg-primary-container/15 hover:text-on-primary text-label-lg font-label-lg transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined" data-icon="verified_user">verified_user</span>
+<span>Bảo hành</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-secondary-fixed-dim dark:text-surface-variant hover:bg-primary-container/15 hover:text-on-primary text-label-lg font-label-lg transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined" data-icon="manage_accounts">manage_accounts</span>
+<span>Người dùng &amp; RBAC</span>
+</a>
+</nav>
+</div>
+<!-- Bottom Manager Profile -->
+<div class="pt-4 border-t border-secondary/30">
+<div class="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-primary-container/15 transition-colors cursor-pointer">
+<img alt="Ảnh đại diện Quản lý trung tâm" class="w-9 h-9 rounded-full object-cover ring-2 ring-primary-container/50" data-alt="Chân dung quản lý trung tâm sửa chữa điện tử chuyên nghiệp tại Việt Nam, mặc áo sơ mi tối màu gọn gàng trong văn phòng hiện đại với ánh sáng trắng tự nhiên, phong cách doanh nghiệp tối giản." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAFMkWcB9M2ZMLHPbM-K2I1ncuYzmBuTaa3BfC68byIs7UZGjunr8eFJAdNK9oPRsJuJtivjO5Zs3WqI-0JsSkjs6le_mW36N7igFrv8wXlXx0nKecaBCLqyMbrFVmoRGU5U-WWZcBmn9odRmRpinJrps0X6vefU0vEnAQYJa-SsqsgwbnhxWT9G56xKAMBlvzEdArOgHZgpCQKs5oWf7bjS1HeLEOJTAu6rLpHb0RdQXJyr6yE0z_gcJPMeFPYZ2Q"/>
+<div class="min-w-0 flex-1">
+<p class="text-label-lg font-label-lg text-on-primary truncate">Trần Quốc Bảo</p>
+<p class="text-body-sm font-body-sm text-secondary-fixed-dim truncate">Quản lý trung tâm</p>
+</div>
+<span class="material-symbols-outlined text-secondary-fixed-dim text-[20px]">unfold_more</span>
+</div>
+</div>
+</aside>
+<!-- Main Wrapper -->
+<div class="lg:pl-64 min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-20 bg-surface-container-lowest dark:bg-inverse-surface shadow-sm flex justify-between items-center w-full px-4 sm:px-6 py-2.5">
+<div class="flex items-center gap-3 flex-1 max-w-xl">
+<button aria-label="Mở menu" class="lg:hidden p-2 -ml-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low" onclick="toggleSidebar()">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<!-- Search Bar on Left -->
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full h-10 pl-10 pr-4 bg-surface-container-low border border-outline-variant rounded-lg text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" placeholder="Tìm mã phiếu, số điện thoại, IMEI..." type="text"/>
+</div>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-2 sm:gap-3">
+<button class="h-10 px-4 bg-primary-container hover:bg-primary text-on-primary rounded-lg text-label-lg font-label-lg flex items-center gap-2 transition-all duration-200 active:scale-[0.98] shadow-sm" onclick="showToast('Đang mở biểu mẫu tiếp nhận thiết bị mới...')">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span class="hidden sm:inline">Tạo phiếu mới</span>
+</button>
+<button aria-label="Thông báo" class="relative w-10 h-10 rounded-lg text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-error"></span>
+</button>
+<button aria-label="Cài đặt" class="w-10 h-10 rounded-lg text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-4 sm:px-6 py-4 space-y-4 w-full">
+<!-- Page Header -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile sm:font-headline-lg sm:text-headline-lg text-on-surface tracking-tight">Tổng quan vận hành</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-0.5">Theo dõi tiến độ sửa chữa và cảnh báo SLA theo thời gian thực tại trung tâm</p>
+</div>
+<div class="flex items-center gap-2 text-label-md font-label-md text-on-surface-variant bg-surface-container-lowest px-3 py-1.5 rounded-lg border border-outline-variant/60 self-start sm:self-auto">
+<span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
+<span>Cập nhật trực tiếp</span>
+</div>
+</div>
+<!-- 4 KPI Cards -->
+<section aria-label="Chỉ số vận hành chính" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+<!-- KPI 1 -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-3.5 flex items-start justify-between hover:border-outline-variant transition-colors">
+<div>
+<p class="text-label-md font-label-md text-on-surface-variant">Phiếu đang xử lý</p>
+<p class="font-headline-lg text-headline-lg text-on-surface mt-1">128</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">+12 phiếu mới hôm nay</p>
+</div>
+<div class="w-10 h-10 rounded-lg bg-secondary-container text-on-secondary-fixed-variant flex items-center justify-center">
+<span class="material-symbols-outlined">assignment</span>
+</div>
+</div>
+<!-- KPI 2 -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-3.5 flex items-start justify-between hover:border-outline-variant transition-colors">
+<div>
+<p class="text-label-md font-label-md text-on-surface-variant">Đúng hạn SLA</p>
+<p class="font-headline-lg text-headline-lg text-primary mt-1">94.6%</p>
+<p class="text-body-sm font-body-sm text-primary mt-0.5">Đạt mục tiêu (≥ 92%)</p>
+</div>
+<div class="w-10 h-10 rounded-lg bg-primary-fixed/50 text-on-primary-fixed-variant flex items-center justify-center">
+<span class="material-symbols-outlined">verified</span>
+</div>
+</div>
+<!-- KPI 3 -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-3.5 flex items-start justify-between hover:border-outline-variant transition-colors">
+<div>
+<p class="text-label-md font-label-md text-on-surface-variant">Quá hạn / tồn đọng</p>
+<p class="font-headline-lg text-headline-lg text-error mt-1">3</p>
+<p class="text-body-sm font-body-sm text-error mt-0.5">Cần điều phối ưu tiên</p>
+</div>
+<div class="w-10 h-10 rounded-lg bg-error-container text-on-error-container flex items-center justify-center">
+<span class="material-symbols-outlined">error</span>
+</div>
+</div>
+<!-- KPI 4 -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-3.5 flex items-start justify-between hover:border-outline-variant transition-colors">
+<div>
+<p class="text-label-md font-label-md text-on-surface-variant">Chờ khách xác nhận báo giá</p>
+<p class="font-headline-lg text-headline-lg text-tertiary mt-1">6</p>
+<p class="text-body-sm font-body-sm text-on-tertiary-fixed-variant mt-0.5">SLA đang tạm dừng</p>
+</div>
+<div class="w-10 h-10 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed-variant flex items-center justify-center">
+<span class="material-symbols-outlined">hourglass_top</span>
+</div>
+</div>
+</section>
+<!-- Red SLA Alert Banner -->
+<section class="bg-error-container/70 border border-error/40 rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" role="alert">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-error text-on-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">warning</span>
+</div>
+<div>
+<p class="text-title-md font-title-md text-on-error-container">SRV-261211-0024 còn 22 phút hết hạn SLA</p>
+<p class="text-body-sm font-body-sm text-on-error-container/80">Thiết bị: iPhone 14 Pro - Lỗi Face ID • Kỹ thuật viên: Nguyễn Minh Anh</p>
+</div>
+</div>
+<button class="h-9 px-4 bg-error hover:bg-on-error-container text-on-error rounded-lg text-label-lg font-label-lg shrink-0 transition-colors self-start sm:self-auto" onclick="showToast('Đang mở chi tiết phiếu SRV-261211-0024')">
+          Xem chi tiết
+        </button>
+</section>
+<!-- Kanban Board (4 Columns) -->
+<section aria-label="Bảng quy trình sửa chữa">
+<div class="flex items-center justify-between mb-2.5">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Bảng quy trình sửa chữa</h2>
+<span class="text-body-sm font-body-sm text-on-surface-variant">Hiển thị 4 giai đoạn trọng tâm</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+<!-- Column 1: Tiếp nhận -->
+<div class="bg-surface-container-low rounded-xl p-3 border border-outline-variant/50 space-y-2.5">
+<div class="flex items-center justify-between px-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<h3 class="font-title-md text-title-md text-on-surface">Tiếp nhận</h3>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-label-md font-label-md text-on-surface-variant">2</span>
+</div>
+<!-- Card 1.1 -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-3.5 space-y-2 hover:shadow-sm transition-shadow cursor-pointer">
+<div class="flex items-center justify-between gap-2">
+<span class="text-label-md font-label-md text-on-surface-variant">SRV-261211-0031</span>
+<span class="px-2 py-0.5 rounded-md bg-secondary-container text-on-secondary-fixed-variant text-label-sm font-label-sm">Mới tiếp nhận</span>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">MacBook Pro M2 - Không lên nguồn</h4>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Khách hàng: Phạm Thu Hà</p>
+</div>
+<div class="pt-2 border-t border-outline-variant/40 flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-primary text-label-md font-label-md">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>Còn 3 giờ 15 phút</span>
+</div>
+<div class="flex items-center gap-2">
+<img alt="Kỹ thuật viên Trần Văn Hùng" class="w-7 h-7 rounded-full object-cover border border-outline-variant" data-alt="Ảnh đại diện kỹ thuật viên nam trẻ tuổi chuyên sửa chữa laptop tại trung tâm dịch vụ kỹ thuật Việt Nam, mặc áo đồng phục gọn gàng, ánh sáng văn phòng sáng sủa, phong cách tối giản chuyên nghiệp." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCDxKTFwwnpKf7HguMGqU68sLxOQxcCY8eXSH7yiuSWL7n2tyvVqIpXABRlf2kRP8aMiK76YrpJW_hxAg6wmJL2HOo3FFRnkgHT7yuz0YPV1KcGS01oXDS-_NrdHdrERcQ7hiaYpCUAJGJ2SPCA5JqHRS846aY13M6Opw8j90J3MYwjbicZEY_CulSrihbPOggpItYkvU1ejibeio3_BbGrFWPwlOSP2rKvwqASzQ9FyNR7yLaCXxJxDoPm_DWYYdM"/>
+</div>
+</div>
+</article>
+<!-- Card 1.2 -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-3.5 space-y-2 hover:shadow-sm transition-shadow cursor-pointer">
+<div class="flex items-center justify-between gap-2">
+<span class="text-label-md font-label-md text-on-surface-variant">SRV-261211-0032</span>
+<span class="px-2 py-0.5 rounded-md bg-secondary-container text-on-secondary-fixed-variant text-label-sm font-label-sm">Mới tiếp nhận</span>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">Samsung S23 Ultra - Vỡ kính màn hình</h4>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Khách hàng: Nguyễn Đức Mạnh</p>
+</div>
+<div class="pt-2 border-t border-outline-variant/40 flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-primary text-label-md font-label-md">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>Còn 4 giờ 00 phút</span>
+</div>
+<img alt="Kỹ thuật viên Lê Thị Lan" class="w-7 h-7 rounded-full object-cover border border-outline-variant" data-alt="Ảnh đại diện kỹ thuật viên nữ chuyên sửa chữa điện thoại di động tại trung tâm bảo hành Việt Nam, nụ cười nhẹ tự tin, nền sáng tối giản hiện đại." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB4iZx19avIUZMgLTgcXE_vTSYi4gh7_B-t4lZJECAE8orsd2rT22ZcFkwUahzP5vlilrHyIjA2tooMDLPkPXG5T0uEFgS6szW8KW3YlgP_iNhi1I3o-ZVvZdSSfbY-hmHtikX6Nu17dKdj9tVjW_doorVLHqfUZLiwhz2ATCWVzHlegajnuO0qgUBwIs8exRPZTyOnbL_tEWf5u6Y63zQeEGBgVbu1Eu1WciYqSJixJdE4eJylYw-O_GiVjf6bcP0"/>
+</div>
+</article>
+</div>
+<!-- Column 2: Đang kiểm tra -->
+<div class="bg-surface-container-low rounded-xl p-3 border border-outline-variant/50 space-y-2.5">
+<div class="flex items-center justify-between px-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+<h3 class="font-title-md text-title-md text-on-surface">Đang kiểm tra</h3>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-label-md font-label-md text-on-surface-variant">2</span>
+</div>
+<!-- Highlighted Urgent Card: SRV-261211-0024 -->
+<article class="bg-surface-container-lowest rounded-xl border-2 border-error p-3.5 space-y-2 shadow-sm cursor-pointer">
+<div class="flex items-center justify-between gap-2">
+<span class="text-label-md font-label-md text-error font-bold">SRV-261211-0024</span>
+<span class="px-2 py-0.5 rounded-md bg-error-container text-on-error-container text-label-sm font-label-sm">Sắp hết hạn SLA</span>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">iPhone 14 Pro - Lỗi Face ID</h4>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Khách hàng: Lê Hoàng Nam</p>
+</div>
+<div class="pt-2 border-t border-outline-variant/40 flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-error text-label-md font-label-md">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">timer</span>
+<span>Còn 22 phút</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-body-sm font-body-sm text-on-surface-variant hidden sm:inline">Nguyễn Minh Anh</span>
+<img alt="Nguyễn Minh Anh" class="w-7 h-7 rounded-full object-cover ring-2 ring-error/40" data-alt="Ảnh đại diện kỹ thuật viên Nguyễn Minh Anh chuyên sửa chữa iPhone tại trung tâm ServiceDesk Việt Nam, mặc áo kỹ thuật màu xanh navy, ánh sáng trắng sạch sẽ, phong cách doanh nghiệp hiện đại." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-g2vhjQYv9XGbBoOtDVpDDReGbPR38iSh1KhTJAvid0Xlswy5lTxf93ujmK78K0430_FziFKZA1ZxkHIx2MI2fa7HHKXS6Qbm2sPlnicXcBBK-Yf7XDIvycmx5tSKUEXhDBuLo3OpmIJVAiEOMOEKyHy7kcn9NGArWVkwd9uIxKHZ4GgE32OEtHHNX6DUp4nodr0KBbIflRrgL5L4JcfoU3xOOvQpUgLqy9r0uL7_Jf8D5o3ASZnWjgD3ab0BDAs"/>
+</div>
+</div>
+</article>
+<!-- Card 2.2 -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-3.5 space-y-2 hover:shadow-sm transition-shadow cursor-pointer">
+<div class="flex items-center justify-between gap-2">
+<span class="text-label-md font-label-md text-on-surface-variant">SRV-261211-0028</span>
+<span class="px-2 py-0.5 rounded-md bg-primary-fixed/50 text-on-primary-fixed-variant text-label-sm font-label-sm">Đang chẩn đoán</span>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">Dell XPS 13 - Lỗi pin phồng</h4>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Khách hàng: Vũ Quang Huy</p>
+</div>
+<div class="pt-2 border-t border-outline-variant/40 flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-primary text-label-md font-label-md">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>Còn 1 giờ 45 phút</span>
+</div>
+<img alt="Kỹ thuật viên Đỗ Thành Trung" class="w-7 h-7 rounded-full object-cover border border-outline-variant" data-alt="Ảnh đại diện kỹ thuật viên nam đang làm việc tại bàn kỹ thuật điện tử sạch sẽ, ánh sáng tự nhiên sáng sủa, phong cách tối giản chuyên nghiệp." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDI41J94ZZRSGXW0VjJkgxGunLiKbvxxWnkmraOO6JrVosVMLAtxVnAXOOguHIh0tlAiCYJByo2QxO4odf-ruYkONCPxXry7q7ouTkPjco0GIPtmycnp4cXNQDJLlt7FqDngvkxmgYRQSLcMf57qpNX3M8K9bvz_BfP6IV8I6J1PTQIhH9VXyEokpEaS7RIsGxkI2XaRWyj_NZ6wrPfGkvDxjtOlupawd6uPgrPaurpSgXJeEyVoT7rsk56_fRPA3U"/>
+</div>
+</article>
+</div>
+<!-- Column 3: Chờ xác nhận -->
+<div class="bg-surface-container-low rounded-xl p-3 border border-outline-variant/50 space-y-2.5">
+<div class="flex items-center justify-between px-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary-container"></span>
+<h3 class="font-title-md text-title-md text-on-surface">Chờ xác nhận</h3>
+</div>
+<span class="px-2 py-0.5 rounded-md bg-tertiary-fixed text-on-tertiary-fixed-variant text-label-sm font-label-sm">SLA tạm dừng</span>
+</div>
+<!-- Card 3.1 -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-3.5 space-y-2 hover:shadow-sm transition-shadow cursor-pointer">
+<div class="flex items-center justify-between gap-2">
+<span class="text-label-md font-label-md text-on-surface-variant">SRV-261211-0019</span>
+<span class="px-2 py-0.5 rounded-md bg-tertiary-fixed text-on-tertiary-fixed-variant text-label-sm font-label-sm">Chờ duyệt báo giá</span>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">iPad Air 5 - Thay cụm màn hình</h4>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Khách hàng: Hoàng Bảo Ngọc</p>
+</div>
+<div class="pt-2 border-t border-outline-variant/40 flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-tertiary text-label-md font-label-md">
+<span class="material-symbols-outlined text-[16px]">pause_circle</span>
+<span>SLA tạm dừng</span>
+</div>
+<img alt="Kỹ thuật viên Bùi Mai Phương" class="w-7 h-7 rounded-full object-cover border border-outline-variant" data-alt="Ảnh đại diện kỹ thuật viên nữ chuyên nghiệp tại trung tâm sửa chữa thiết bị điện tử, mặc đồng phục gọn gàng, nền sáng tối giản." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCwppTLUkzPt19hV9f-rh6tnPj7pa36pOjwq3TZAQcShtam94xgmK9RzSPoKqlgZV_LIH2ljJUT7uEnkbBZ0eGQvfwDOlU9eHEVmtwD4G8_lgpdNlOQgaelUMag1rrETtIv3HDJ8RdzVAAfOlh2vS6BQYZgAQnBO2j2bJM4qn8G8kaawoT9IJpPW_v0Z9qFZGuFrM0Mkzefs5PxfGoA-Pyw2ZDUGDA_6Kir1alFgmKLevCJCq_A4oSBsGJT6TMTAu8"/>
+</div>
+</article>
+</div>
+<!-- Column 4: Đang sửa / QA -->
+<div class="bg-surface-container-low rounded-xl p-3 border border-outline-variant/50 space-y-2.5">
+<div class="flex items-center justify-between px-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+<h3 class="font-title-md text-title-md text-on-surface">Đang sửa / QA</h3>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-label-md font-label-md text-on-surface-variant">2</span>
+</div>
+<!-- Card 4.1 -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-3.5 space-y-2 hover:shadow-sm transition-shadow cursor-pointer">
+<div class="flex items-center justify-between gap-2">
+<span class="text-label-md font-label-md text-on-surface-variant">SRV-261211-0014</span>
+<span class="px-2 py-0.5 rounded-md bg-primary-fixed/50 text-on-primary-fixed-variant text-label-sm font-label-sm">Đang sửa chữa</span>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">iPhone 13 Pro Max - Thay pin chính hãng</h4>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Khách hàng: Đặng Minh Tuấn</p>
+</div>
+<div class="pt-2 border-t border-outline-variant/40 flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-primary text-label-md font-label-md">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>Còn 1 giờ 10 phút</span>
+</div>
+<img alt="Kỹ thuật viên Nguyễn Minh Anh" class="w-7 h-7 rounded-full object-cover border border-outline-variant" data-alt="Ảnh đại diện kỹ thuật viên nam trẻ tuổi chuyên sửa chữa smartphone tại trung tâm ServiceDesk, ánh sáng trắng tự nhiên, phong cách doanh nghiệp tối giản." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA6MLYpoljjo6OR3Yn9w191LVaH2CRfBLt8u14Q-PvHwJmOA2xoV5U1MSdWJySDXX3LN2npJ5fTi0Hk-jo9G4bysGD1jH_BosNVI0EMC0WcMGT0JZvu0rSTdHclrjHfDHlLDx4ntiVVtNkl2mqmW0YwGQRBYp90vfeILjqa-eltK8lMTVCAlt6Kv8LPMM8VWFbBlv1b4DcWypNsO8w956vieNIhO_1HVJHfiwUIQD1fEZjab02A-j5EkoinQigE8pU"/>
+</div>
+</article>
+<!-- Card 4.2 -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-3.5 space-y-2 hover:shadow-sm transition-shadow cursor-pointer">
+<div class="flex items-center justify-between gap-2">
+<span class="text-label-md font-label-md text-on-surface-variant">SRV-261211-0009</span>
+<span class="px-2 py-0.5 rounded-md bg-primary-fixed/60 text-on-primary-fixed-variant text-label-sm font-label-sm">Kiểm tra QA</span>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">ThinkPad X1 Carbon - Thay bàn phím</h4>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Khách hàng: Công ty TNHH An Phát</p>
+</div>
+<div class="pt-2 border-t border-outline-variant/40 flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-primary text-label-md font-label-md">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+<span>Đạt chuẩn SLA</span>
+</div>
+<img alt="Kỹ thuật viên Trần Văn Hùng" class="w-7 h-7 rounded-full object-cover border border-outline-variant" data-alt="Ảnh đại diện kỹ thuật viên QA kiểm tra chất lượng laptop tại trung tâm dịch vụ kỹ thuật Việt Nam, ánh sáng sáng sủa, phong cách tối giản." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDrFGGpR87Djgu17s4f3RIakJIOeTF-HqqJvRty20rcbc1_FoJcSfBfdSx8LmHC81aRpFb0xf68G0n7WkB5IIVovYi_S1JfjjVHUoe2H84NAE-aI9r8f7DAFydwqIIHfDV4NiUQFFyyfibi-qkI9fDrsLCyn_6yv0VHk2yzTmrJzeBntnu20cuu5xVgqxvkrf3pW08-M5wmTtwqBbJLeoWc2LPZ68nMbpH1_DkrFkQHQ1ei0Dif4hfVqWVIXbncGCM"/>
+</div>
+</article>
+</div>
+</div>
+</section>
+<!-- 8-Step Horizontal Process Flow -->
+<section aria-label="Chuỗi trạng thái quy trình" class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 px-4 py-3">
+<div class="flex items-center justify-between mb-2">
+<h3 class="font-label-lg text-label-lg text-on-surface">Chuỗi trạng thái quy trình chuẩn</h3>
+<span class="text-body-sm font-body-sm text-on-surface-variant">8 bước xử lý khép kín</span>
+</div>
+<div class="flex items-center justify-between gap-1.5 overflow-x-auto kanban-scroll">
+<div class="px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface text-label-md font-label-md whitespace-nowrap">1. Tiếp nhận</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">chevron_right</span>
+<div class="px-3 py-1.5 rounded-lg bg-primary-fixed/40 text-on-primary-fixed-variant text-label-md font-label-md whitespace-nowrap">2. Kiểm tra</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">chevron_right</span>
+<div class="px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface text-label-md font-label-md whitespace-nowrap">3. Báo giá</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">chevron_right</span>
+<div class="px-3 py-1.5 rounded-lg bg-tertiary-fixed/60 text-on-tertiary-fixed-variant text-label-md font-label-md whitespace-nowrap">4. Chờ xác nhận</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">chevron_right</span>
+<div class="px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface text-label-md font-label-md whitespace-nowrap">5. Đang sửa</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">chevron_right</span>
+<div class="px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface text-label-md font-label-md whitespace-nowrap">6. QA</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">chevron_right</span>
+<div class="px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface text-label-md font-label-md whitespace-nowrap">7. Hoàn tất</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">chevron_right</span>
+<div class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary text-label-md font-label-md whitespace-nowrap">8. Đã bàn giao</div>
+</div>
+</section>
+</main>
+</div>
+<!-- Toast Notification -->
+<div class="fixed bottom-5 right-5 z-50 hidden bg-on-secondary-fixed text-on-primary px-4 py-3 rounded-xl shadow-lg text-label-lg font-label-lg flex items-center gap-2" id="toast">
+<span class="material-symbols-outlined text-primary-container text-[20px]">info</span>
+<span id="toast-message"></span>
+</div>
+<script>
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('mobile-overlay');
+      sidebar.classList.toggle('-translate-x-full');
+      overlay.classList.toggle('hidden');
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3000);
+    }
+  </script>
+</body></html>

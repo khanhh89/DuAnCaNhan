@@ -1,0 +1,1 @@
+package com.repairhub.backend.repository; import org.springframework.data.jpa.repository.JpaRepository; import com.repairhub.backend.domain.WarrantyClaim; import java.util.*; public interface WarrantyClaimRepository extends JpaRepository<WarrantyClaim,UUID> { List<WarrantyClaim> findByWarrantyIdOrderByReceivedAtDesc(UUID warrantyId); }

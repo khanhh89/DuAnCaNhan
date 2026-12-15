@@ -1,0 +1,379 @@
+{
+  "screens": {
+    "01-dashboard-kanban": {
+      "id": 403,
+      "jsonrpc": "2.0",
+      "result": {
+        "_meta": {
+          "ui": {
+            "resourceUri": "ui://stitch.googleapis.com/project-viewer",
+            "visibility": [
+              "model"
+            ]
+          }
+        },
+        "content": [
+          {
+            "text": "{\"projectId\":\"15073043405383367037\",\"sessionId\":\"7864353048904279442\",\"outputComponents\":[{\"design\":{\"screens\":[{\"screenshot\":{\"name\":\"projects/15073043405383367037/files/c82741a405c84ff38d2539f45e2d9a11\",\"downloadUrl\":\"https://stitch.googleapis.com/v1/projects/15073043405383367037/files/c82741a405c84ff38d2539f45e2d9a11:download\"},\"htmlCode\":{\"name\":\"projects/15073043405383367037/files/23172e4f36464047bd97e56d90c9fac5\",\"downloadUrl\":\"https://stitch.googleapis.com/v1/projects/15073043405383367037/files/23172e4f36464047bd97e56d90c9fac5:download\",\"mimeType\":\"text/html\"},\"id\":\"bef68687a93e4c61b9313af83f7551d9\",\"generatedBy\":\"HatterAgent\",\"width\":\"2560\",\"height\":\"2082\",\"title\":\"Tổng quan vận hành - ServiceDesk (Light Theme 1920x1080)\",\"prompt\":\"Chuyển toàn bộ màn hình Tổng quan vận hành sang THEME SÁNG (Light Theme) cho viewport desktop chuẩn Full HD 1920x1080 (tràn đầy chiều rộng fluid full-width, vừa tầm nhìn 1080px above the fold, chữ dễ đọc 14-16px), giữ nguyên toàn bộ dữ liệu mẫu, tiếng Việt có dấu, bố cục KPI 1 hàng, thanh cảnh báo SLA, bảng Kanban 4 cột và dải 8 bước trạng thái ở cuối.\\n\\nÁp dụng chính xác bảng màu mới:\\n- Nền chính (main background): trắng / xám xanh rất nhạt #F4F8FA.\\n- Sidebar bên trái: nền TRẮNG (#FFFFFF), viền phải màu xám nhạt, chữ navy đậm (#16303F). Mục đang chọn (\\\"Tổng quan\\\") có nền teal nhạt #E6F7F3 và chữ teal đậm.\\n- Topbar: nền trắng (#FFFFFF), viền dưới nhạt.\\n- Chữ chính: #16303F, chữ phụ: #64798A.\\n- Điểm nhấn (nút \\\"Tạo phiếu mới\\\", trạng thái đạt chuẩn, badge tích cực): màu teal chủ đạo.\\n- Thẻ KPI (4 thẻ trên 1 hàng): nền trắng, viền nhạt, icon có nền pastel nhạt tương ứng (teal nhạt, xanh lá nhạt, amber nhạt, hồng nhạt).\\n- Thanh cảnh báo SLA: nền amber nhạt #FEF3E2 với chữ đậm rõ nét; riêng các mục/thẻ quá hạn hoặc sắp hết hạn SLA dùng nền đỏ nhạt #FDECEC với chữ đỏ đậm để vẫn nhận thấy mức độ khẩn cấp nhưng tổng thể vẫn SÁNG và nhẹ nhàng.\\n- Bảng quy trình sửa chữa (Kanban 4 cột): nền cột #EDF2F5, các thẻ phiếu bên trong nền trắng, viền nhạt, bo góc lớn.\\n- Dải 8 bước trạng thái quy trình chuẩn ở cuối: hiển thị trọn vẹn cả 8 bước trong tầm nhìn 1080px, không bị cắt chữ.\",\"name\":\"projects/15073043405383367037/screens/bef68687a93e4c61b9313af83f7551d9\",\"theme\":{\"colorMode\":\"LIGHT\",\"font\":\"BE_VIETNAM_PRO\",\"roundness\":\"ROUND_EIGHT\",\"customColor\":\"#0fbfa8\",\"headlineFont\":\"BE_VIETNAM_PRO\",\"bodyFont\":\"INTER\",\"labelFont\":\"BE_VIETNAM_PRO\",\"namedColors\":{\"secondary_container\":\"#cce2f9\",\"tertiary_container\":\"#ec9700\",\"inverse_surface\":\"#2d3133\",\"outline_variant\":\"#bbcac5\",\"surface_dim\":\"#d8dadc\",\"surface_container_lowest\":\"#ffffff\",\"surface_container_highest\":\"#e0e3e5\",\"on_primary_fixed\":\"#00201b\",\"error_container\":\"#ffdad6\",\"inverse_primary\":\"#47dcc4\",\"secondary\":\"#4c6174\",\"on_secondary\":\"#ffffff\",\"surface_tint\":\"#006b5d\",\"on_tertiary\":\"#ffffff\",\"secondary_fixed\":\"#cfe5fc\",\"on_surface\":\"#191c1e\",\"on_primary_fixed_variant\":\"#005046\",\"error\":\"#ba1a1a\",\"on_surface_variant\":\"#3c4a46\",\"primary_fixed\":\"#6af9e0\",\"on_tertiary_fixed\":\"#2a1700\",\"on_error\":\"#ffffff\",\"tertiary\":\"#855300\",\"on_secondary_container\":\"#506578\",\"on_secondary_fixed\":\"#061d2e\",\"primary\":\"#006b5d\",\"background\":\"#f7f9fb\",\"surface_container_low\":\"#f2f4f6\",\"on_primary\":\"#ffffff\",\"on_secondary_fixed_variant\":\"#34495b\",\"surface_container_high\":\"#e6e8ea\",\"primary_fixed_dim\":\"#47dcc4\",\"inverse_on_surface\":\"#eff1f3\",\"surface_container\":\"#eceef0\",\"on_tertiary_container\":\"#5a3700\",\"surface_bright\":\"#f7f9fb\",\"on_primary_container\":\"#00473e\",\"on_tertiary_fixed_variant\":\"#653e00\",\"primary_container\":\"#0fbfa8\",\"surface\":\"#f7f9fb\",\"tertiary_fixed_dim\":\"#ffb95f\",\"surface_variant\":\"#e0e3e5\",\"tertiary_fixed\":\"#ffddb8\",\"outline\":\"#6c7a76\",\"on_error_container\":\"#93000a\",\"on_background\":\"#191c1e\",\"secondary_fixed_dim\":\"#b3c9df\"},\"colorVariant\":\"FIDELITY\",\"overridePrimaryColor\":\"#0fbfa8\",\"overrideSecondaryColor\":\"#0b2233\",\"overrideTertiaryColor\":\"#f59e0b\",\"overrideNeutralColor\":\"#f8fafc\",\"spacingScale\":2,\"typography\":{\"body-md\":{\"fontFamily\":\"Inter\",\"fontSize\":\"14px\",\"fontWeight\":\"400\",\"lineHeight\":\"20px\"},\"headline-sm\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"18px\",\"fontWeight\":\"600\",\"lineHeight\":\"26px\"},\"title-md\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"16px\",\"fontWeight\":\"600\",\"lineHeight\":\"24px\"},\"label-md\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"12px\",\"fontWeight\":\"600\",\"lineHeight\":\"16px\",\"letterSpacing\":\"0.01em\"},\"headline-md\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"24px\",\"fontWeight\":\"600\",\"lineHeight\":\"32px\",\"letterSpacing\":\"-0.01em\"},\"headline-lg-mobile\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"24px\",\"fontWeight\":\"700\",\"lineHeight\":\"32px\",\"letterSpacing\":\"-0.01em\"},\"body-sm\":{\"fontFamily\":\"Inter\",\"fontSize\":\"12px\",\"fontWeight\":\"400\",\"lineHeight\":\"18px\"},\"headline-lg\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"32px\",\"fontWeight\":\"700\",\"lineHeight\":\"40px\",\"letterSpacing\":\"-0.02em\"},\"label-sm\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"11px\",\"fontWeight\":\"600\",\"lineHeight\":\"14px\",\"letterSpacing\":\"0.02em\"},\"label-lg\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"14px\",\"fontWeight\":\"600\",\"lineHeight\":\"20px\"},\"body-lg\":{\"fontFamily\":\"Inter\",\"fontSize\":\"16px\",\"fontWeight\":\"400\",\"lineHeight\":\"24px\"}},\"spacing\":{\"space-md\":\"1rem\",\"space-sm\":\"0.5rem\",\"margin\":\"1.5rem\",\"space-xs\":\"0.25rem\",\"space-xl\":\"2rem\",\"gutter\":\"1rem\",\"space-lg\":\"1.5rem\"},\"headlineFontFamily\":\"Be Vietnam Pro\",\"bodyFontFamily\":\"Inter\",\"labelFontFamily\":\"Be Vietnam Pro\"},\"deviceType\":\"DESKTOP\",\"screenType\":\"DESIGN\",\"screenMetadata\":{\"agentType\":\"PRO_AGENT\",\"status\":\"COMPLETE\"},\"designSystem\":{\"name\":\"assets/f405455fee0f464d8f278c920af3c565\",\"designSystem\":{\"displayName\":\"ServiceDesk Kỹ Thuật\",\"styleGuidelines\":\"## Thương hiệu & Phong cách\\n\\nHệ thống thiết kế này phục vụ nền tảng ServiceDesk chuyên quản lý quy trình tiếp nhận, chẩn đoán, sửa chữa và bàn giao thiết bị điện tử (điện thoại, laptop) tại các trung tâm sửa chữa ở Việt Nam. Đối tượng sử dụng chính bao gồm kỹ thuật viên sửa chữa, điều phối viên tiếp nhận (front-desk) và quản lý vận hành trung tâm.\\n\\nGiao diện mang phong cách **Corporate / Modern** kết hợp **Minimalism** kỹ thuật: đề cao sự chính xác, minh bạch, tốc độ xử lý thông tin và độ tin cậy tuyệt đối. Mọi thành phần đều được tối ưu để giảm tải nhận thức trong môi trường làm việc cường độ cao, giúp nhân viên nhanh chóng nhận diện trạng thái SLA, mức độ ưu tiên và tiến độ sửa chữa trên bảng Kanban hoặc danh sách phiếu.\\n\\nToàn bộ nhãn nút, tiêu đề, thông báo và nội dung hiển thị sử dụng **100% tiếng Việt có dấu** chuẩn xác, ngắn gọn và mang tính nghiệp vụ kỹ thuật rõ ràng.\\n\\n## Bố cục & Khoảng cách (Layout & Spacing)\\n\\nHệ thống thiết kế này áp dụng **lưới linh hoạt (Fluid Grid) 12 cột** cho vùng làm việc chính, kết hợp thanh điều hướng bên (sidebar) cố định chiều rộng `260px` trên desktop.\\n\\n- **Desktop (`\\u003e= 1024px`):** Sidebar `#0B2233` hiển thị đầy đủ bên trái; vùng nội dung chính sử dụng lưới 12 cột với `gutter` `1rem` (`16px`) và `margin` ngoài `1.5rem` (`24px`). Bảng Kanban hiển thị song song 4–5 cột trạng thái.\\n- **Tablet (`768px – 1023px`):** Sidebar thu gọn thành dạng thanh biểu tượng (icon-only) hoặc ngăn kéo (drawer). Lưới chuyển sang 8 cột, giữ nguyên `gutter` `1rem`.\\n- **Mobile (`\\u003c 768px`):** Sidebar ẩn vào menu trượt; bố cục chuyển sang 4 cột với `margin` `1rem`. Các cột Kanban xếp chồng hoặc cuộn ngang theo từng trạng thái.\\n- **Nhịp điệu khoảng cách:** Sử dụng `space-md` (`1rem`) làm khoảng cách đệm chuẩn bên trong thẻ sửa chữa và `space-sm` (`0.5rem`) cho khoảng cách giữa các nhãn trạng thái (badge/chip).\\n\\n## Độ nổi & Chiều sâu (Elevation & Depth)\\n\\nHệ thống thiết kế này ưu tiên **đường viền độ tương phản thấp (Low-contrast outlines)** kết hợp **phân lớp sắc độ nền (Tonal layers)** để giữ giao diện phẳng, sạch sẽ và sắc nét:\\n\\n- **Phân tách bề mặt:** Nền vùng làm việc `#F8FAFC` tạo độ tương phản nhẹ với các thẻ và bảng dữ liệu `#FFFFFF`.\\n- **Viền tinh tế:** Các thẻ, ô nhập liệu và bảng sử dụng viền mảnh `1px solid #E2E8F0` thay vì đổ bóng đậm.\\n- **Đổ bóng tối giản (Ambient shadows):** Chỉ áp dụng bóng đổ rất nhẹ (`0 1px 3px rgba(11, 34, 51, 0.06)`) cho thẻ Kanban khi đang được kéo thả, menu thả xuống (dropdown) và hộp thoại (modal) để tạo cảm giác tách lớp rõ ràng mà không gây rối mắt.\\n\\n## Thành phần giao diện (Components)\\n\\nMọi thành phần đều tuân thủ bảng màu kỹ thuật, bo góc `12px` cho thẻ lớn / `8px` cho nút và nhập liệu, cùng nhãn tiếng Việt có dấu rõ ràng:\\n\\n- **Nút bấm (Buttons):**\\n  - *Nút chính:* Nền `#0FBFA8`, chữ trắng `#FFFFFF`, bo góc `8px`, chiều cao chuẩn `40px` (ví dụ: `\\\"Tạo phiếu mới\\\"`, `\\\"Lưu cập nhật\\\"`).\\n  - *Nút phụ:* Nền `#FFFFFF`, viền `1px solid #CBD5E1`, chữ `#0B2233` (ví dụ: `\\\"Hủy bỏ\\\"`, `\\\"In biên nhận\\\"`).\\n  - *Nút nguy hiểm:* Nền `#EF4444`, chữ trắng cho các thao tác hủy phiếu hoặc xóa dữ liệu.\\n- **Thẻ phiếu sửa chữa (Kanban / Ticket Card):**\\n  - Nền `#FFFFFF`, bo góc `12px`, viền `1px solid #E2E8F0`, đệm trong `16px` (`space-md`).\\n  - Hiển thị mã phiếu, tên thiết bị (ví dụ: *iPhone 14 Pro Max*, *MacBook Pro M2*), tên khách hàng, kỹ thuật viên phụ trách và thanh/nhãn đếm ngược SLA ở góc dưới.\\n- **Nhãn trạng thái & SLA (Chips / Badges):**\\n  - Đang chờ / Sắp hết hạn SLA: Nền `#FEF3C7`, chữ `#B45309`, viền `#F59E0B`.\\n  - Quá hạn SLA: Nền `#FEE2E2`, chữ `#B91C1C`, viền `#EF4444`.\\n  - Hoàn tất / Đạt chuẩn: Nền `#D1FAE5`, chữ `#047857`, viền `#10B981`.\\n- **Ô nhập liệu (Input Fields):**\\n  - Nền `#FFFFFF`, viền `1px solid #CBD5E1`, bo góc `8px`, chiều cao `40px`. Khi focus, viền chuyển sang `#0FBFA8` kèm vòng sáng nhẹ `rgba(15, 191, 168, 0.2)`.\\n- **Checkbox & Radio Buttons:**\\n  - Kích thước `18px x 18px`, viền `#94A3B8`. Khi được chọn, nền chuyển sang `#0FBFA8` với dấu tích trắng.\\n- **Danh sách & Bảng dữ liệu (Lists & Tables):**\\n  - Tiêu đề cột sử dụng `label-md` chữ in hoa nhẹ, nền `#F1F5F9`. Các dòng cách nhau bởi đường kẻ mảnh `#E2E8F0`, hiệu ứng hover nền `#F8FAFC`.\\n- **Thanh điều hướng bên (Sidebar):**\\n  - Nền `#0B2233`, chữ mặc định `#94A3B8`. Mục đang chọn có nền `#0FBFA8` với độ trong suốt `15%`, chữ và biểu tượng màu `#0FBFA8` hoặc `#FFFFFF`, bo góc `8px`.\",\"theme\":{\"colorMode\":\"LIGHT\",\"font\":\"BE_VIETNAM_PRO\",\"roundness\":\"ROUND_EIGHT\",\"customColor\":\"#0fbfa8\",\"headlineFont\":\"BE_VIETNAM_PRO\",\"bodyFont\":\"INTER\",\"labelFont\":\"BE_VIETNAM_PRO\",\"namedColors\":{\"background\":\"#f7f9fb\",\"on_primary\":\"#ffffff\",\"primary_fixed_dim\":\"#47dcc4\",\"on_surface_variant\":\"#3c4a46\",\"surface_container\":\"#eceef0\",\"surface_variant\":\"#e0e3e5\",\"surface_container_high\":\"#e6e8ea\",\"secondary_container\":\"#cce2f9\",\"on_tertiary_fixed_variant\":\"#653e00\",\"primary\":\"#006b5d\",\"surface_tint\":\"#006b5d\",\"on_secondary\":\"#ffffff\",\"surface_bright\":\"#f7f9fb\",\"outline\":\"#6c7a76\",\"primary_container\":\"#0fbfa8\",\"on_secondary_fixed_variant\":\"#34495b\",\"tertiary_fixed\":\"#ffddb8\",\"primary_fixed\":\"#6af9e0\",\"tertiary_container\":\"#ec9700\",\"on_primary_fixed\":\"#00201b\",\"error\":\"#ba1a1a\",\"surface\":\"#f7f9fb\",\"error_container\":\"#ffdad6\",\"inverse_primary\":\"#47dcc4\",\"on_primary_container\":\"#00473e\",\"secondary_fixed\":\"#cfe5fc\",\"on_tertiary_container\":\"#5a3700\",\"on_error_container\":\"#93000a\",\"secondary\":\"#4c6174\",\"tertiary_fixed_dim\":\"#ffb95f\",\"surface_dim\":\"#d8dadc\",\"on_primary_fixed_variant\":\"#005046\",\"surface_container_low\":\"#f2f4f6\",\"inverse_on_surface\":\"#eff1f3\",\"on_tertiary_fixed\":\"#2a1700\",\"surface_container_highest\":\"#e0e3e5\",\"secondary_fixed_dim\":\"#b3c9df\",\"surface_container_lowest\":\"#ffffff\",\"on_tertiary\":\"#ffffff\",\"on_surface\":\"#191c1e\",\"on_error\":\"#ffffff\",\"tertiary\":\"#855300\",\"outline_variant\":\"#bbcac5\",\"on_secondary_fixed\":\"#061d2e\",\"on_secondary_container\":\"#506578\",\"inverse_surface\":\"#2d3133\",\"on_background\":\"#191c1e\"},\"colorVariant\":\"FIDELITY\",\"overridePrimaryColor\":\"#0fbfa8\",\"overrideSecondaryColor\":\"#0b2233\",\"overrideTertiaryColor\":\"#f59e0b\",\"overrideNeutralColor\":\"#f8fafc\",\"spacingScale\":2,\"typography\":{\"headline-md\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"24px\",\"fontWeight\":\"600\",\"lineHeight\":\"32px\",\"letterSpacing\":\"-0.01em\"},\"body-md\":{\"fontFamily\":\"Inter\",\"fontSize\":\"14px\",\"fontWeight\":\"400\",\"lineHeight\":\"20px\"},\"headline-sm\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"18px\",\"fontWeight\":\"600\",\"lineHeight\":\"26px\"},\"title-md\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"16px\",\"fontWeight\":\"600\",\"lineHeight\":\"24px\"},\"headline-lg-mobile\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"24px\",\"fontWeight\":\"700\",\"lineHeight\":\"32px\",\"letterSpacing\":\"-0.01em\"},\"label-md\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"12px\",\"fontWeight\":\"600\",\"lineHeight\":\"16px\",\"letterSpacing\":\"0.01em\"},\"body-sm\":{\"fontFamily\":\"Inter\",\"fontSize\":\"12px\",\"fontWeight\":\"400\",\"lineHeight\":\"18px\"},\"label-sm\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"11px\",\"fontWeight\":\"600\",\"lineHeight\":\"14px\",\"letterSpacing\":\"0.02em\"},\"headline-lg\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"32px\",\"fontWeight\":\"700\",\"lineHeight\":\"40px\",\"letterSpacing\":\"-0.02em\"},\"label-lg\":{\"fontFamily\":\"Be Vietnam Pro\",\"fontSize\":\"14px\",\"fontWeight\":\"600\",\"lineHeight\":\"20px\"},\"body-lg\":{\"fontFamily\":\"Inter\",\"fontSize\":\"16px\",\"fontWeight\":\"400\",\"lineHeight\":\"24px\"}},\"spacing\":{\"space-sm\":\"0.5rem\",\"space-md\":\"1rem\",\"space-xs\":\"0.25rem\",\"space-xl\":\"2rem\",\"gutter\":\"1rem\",\"space-lg\":\"1.5rem\",\"margin\":\"1.5rem\"},\"headlineFontFamily\":\"Be Vietnam Pro\",\"bodyFontFamily\":\"Inter\",\"labelFontFamily\":\"Be Vietnam Pro\"}},\"version\":\"1\"}}],\"theme\":{}}},{\"text\":\"Đã chuyển màn hình **Tổng quan vận hành - ServiceDesk** sang **giao diện sáng (Light Theme)** tối ưu cho màn hình **Full HD 1920x1080**:\\n\\n- **Bảng màu sáng & nhẹ nhàng:** Nền chính `#F4F8FA`, sidebar trắng (`#FFFFFF`) với chữ navy đậm `#16303F`, mục đang chọn nền teal nhạt `#E6F7F3` chữ teal đậm, topbar trắng và viền phân tách mảnh.\\n- **Thẻ KPI & Kanban:** 4 thẻ KPI nền trắng viền nhạt kết hợp icon nền pastel (teal, xanh lá, amber, hồng); 4 cột Kanban nền `#EDF2F5` với các thẻ phiếu trắng bo góc lớn.\\n- **Cảnh báo SLA rõ ràng:** Thanh cảnh báo SLA dùng nền amber nhạt `#FEF3E2`, các thẻ/mục sắp hết hạn dùng nền đỏ nhạt `#FDECEC` chữ đỏ đậm để giữ độ ưu tiên nhưng vẫn hài hòa với tổng thể sáng.\\n- **Bố cục 1920x1080:** Tràn đầy chiều rộng, giữ nguyên toàn bộ dữ liệu mẫu, tiếng Việt có dấu và dải 8 bước trạng thái ở cuối.\"},{\"suggestion\":\"Chuyển màn hình Tiếp nhận thiết bị sang Light Theme tương tự\"},{\"suggestion\":\"Điều chỉnh lại độ tương phản hoặc kích thước chữ trên thẻ Kanban\"},{\"suggestion\":\"Thêm bộ lọc nhanh theo kỹ thuật viên trên thanh công cụ\"}]}",
+            "type": "text"
+          }
+        ],
+        "structuredContent": {
+          "outputComponents": [
+            {
+              "design": {
+                "screens": [
+                  {
+                    "designSystem": {
+                      "designSystem": {
+                        "displayName": "ServiceDesk Kỹ Thuật",
+                        "styleGuidelines": "## Thương hiệu & Phong cách\n\nHệ thống thiết kế này phục vụ nền tảng ServiceDesk chuyên quản lý quy trình tiếp nhận, chẩn đoán, sửa chữa và bàn giao thiết bị điện tử (điện thoại, laptop) tại các trung tâm sửa chữa ở Việt Nam. Đối tượng sử dụng chính bao gồm kỹ thuật viên sửa chữa, điều phối viên tiếp nhận (front-desk) và quản lý vận hành trung tâm.\n\nGiao diện mang phong cách **Corporate / Modern** kết hợp **Minimalism** kỹ thuật: đề cao sự chính xác, minh bạch, tốc độ xử lý thông tin và độ tin cậy tuyệt đối. Mọi thành phần đều được tối ưu để giảm tải nhận thức trong môi trường làm việc cường độ cao, giúp nhân viên nhanh chóng nhận diện trạng thái SLA, mức độ ưu tiên và tiến độ sửa chữa trên bảng Kanban hoặc danh sách phiếu.\n\nToàn bộ nhãn nút, tiêu đề, thông báo và nội dung hiển thị sử dụng **100% tiếng Việt có dấu** chuẩn xác, ngắn gọn và mang tính nghiệp vụ kỹ thuật rõ ràng.\n\n## Bố cục & Khoảng cách (Layout & Spacing)\n\nHệ thống thiết kế này áp dụng **lưới linh hoạt (Fluid Grid) 12 cột** cho vùng làm việc chính, kết hợp thanh điều hướng bên (sidebar) cố định chiều rộng `260px` trên desktop.\n\n- **Desktop (`>= 1024px`):** Sidebar `#0B2233` hiển thị đầy đủ bên trái; vùng nội dung chính sử dụng lưới 12 cột với `gutter` `1rem` (`16px`) và `margin` ngoài `1.5rem` (`24px`). Bảng Kanban hiển thị song song 4–5 cột trạng thái.\n- **Tablet (`768px – 1023px`):** Sidebar thu gọn thành dạng thanh biểu tượng (icon-only) hoặc ngăn kéo (drawer). Lưới chuyển sang 8 cột, giữ nguyên `gutter` `1rem`.\n- **Mobile (`< 768px`):** Sidebar ẩn vào menu trượt; bố cục chuyển sang 4 cột với `margin` `1rem`. Các cột Kanban xếp chồng hoặc cuộn ngang theo từng trạng thái.\n- **Nhịp điệu khoảng cách:** Sử dụng `space-md` (`1rem`) làm khoảng cách đệm chuẩn bên trong thẻ sửa chữa và `space-sm` (`0.5rem`) cho khoảng cách giữa các nhãn trạng thái (badge/chip).\n\n## Độ nổi & Chiều sâu (Elevation & Depth)\n\nHệ thống thiết kế này ưu tiên **đường viền độ tương phản thấp (Low-contrast outlines)** kết hợp **phân lớp sắc độ nền (Tonal layers)** để giữ giao diện phẳng, sạch sẽ và sắc nét:\n\n- **Phân tách bề mặt:** Nền vùng làm việc `#F8FAFC` tạo độ tương phản nhẹ với các thẻ và bảng dữ liệu `#FFFFFF`.\n- **Viền tinh tế:** Các thẻ, ô nhập liệu và bảng sử dụng viền mảnh `1px solid #E2E8F0` thay vì đổ bóng đậm.\n- **Đổ bóng tối giản (Ambient shadows):** Chỉ áp dụng bóng đổ rất nhẹ (`0 1px 3px rgba(11, 34, 51, 0.06)`) cho thẻ Kanban khi đang được kéo thả, menu thả xuống (dropdown) và hộp thoại (modal) để tạo cảm giác tách lớp rõ ràng mà không gây rối mắt.\n\n## Thành phần giao diện (Components)\n\nMọi thành phần đều tuân thủ bảng màu kỹ thuật, bo góc `12px` cho thẻ lớn / `8px` cho nút và nhập liệu, cùng nhãn tiếng Việt có dấu rõ ràng:\n\n- **Nút bấm (Buttons):**\n  - *Nút chính:* Nền `#0FBFA8`, chữ trắng `#FFFFFF`, bo góc `8px`, chiều cao chuẩn `40px` (ví dụ: `\"Tạo phiếu mới\"`, `\"Lưu cập nhật\"`).\n  - *Nút phụ:* Nền `#FFFFFF`, viền `1px solid #CBD5E1`, chữ `#0B2233` (ví dụ: `\"Hủy bỏ\"`, `\"In biên nhận\"`).\n  - *Nút nguy hiểm:* Nền `#EF4444`, chữ trắng cho các thao tác hủy phiếu hoặc xóa dữ liệu.\n- **Thẻ phiếu sửa chữa (Kanban / Ticket Card):**\n  - Nền `#FFFFFF`, bo góc `12px`, viền `1px solid #E2E8F0`, đệm trong `16px` (`space-md`).\n  - Hiển thị mã phiếu, tên thiết bị (ví dụ: *iPhone 14 Pro Max*, *MacBook Pro M2*), tên khách hàng, kỹ thuật viên phụ trách và thanh/nhãn đếm ngược SLA ở góc dưới.\n- **Nhãn trạng thái & SLA (Chips / Badges):**\n  - Đang chờ / Sắp hết hạn SLA: Nền `#FEF3C7`, chữ `#B45309`, viền `#F59E0B`.\n  - Quá hạn SLA: Nền `#FEE2E2`, chữ `#B91C1C`, viền `#EF4444`.\n  - Hoàn tất / Đạt chuẩn: Nền `#D1FAE5`, chữ `#047857`, viền `#10B981`.\n- **Ô nhập liệu (Input Fields):**\n  - Nền `#FFFFFF`, viền `1px solid #CBD5E1`, bo góc `8px`, chiều cao `40px`. Khi focus, viền chuyển sang `#0FBFA8` kèm vòng sáng nhẹ `rgba(15, 191, 168, 0.2)`.\n- **Checkbox & Radio Buttons:**\n  - Kích thước `18px x 18px`, viền `#94A3B8`. Khi được chọn, nền chuyển sang `#0FBFA8` với dấu tích trắng.\n- **Danh sách & Bảng dữ liệu (Lists & Tables):**\n  - Tiêu đề cột sử dụng `label-md` chữ in hoa nhẹ, nền `#F1F5F9`. Các dòng cách nhau bởi đường kẻ mảnh `#E2E8F0`, hiệu ứng hover nền `#F8FAFC`.\n- **Thanh điều hướng bên (Sidebar):**\n  - Nền `#0B2233`, chữ mặc định `#94A3B8`. Mục đang chọn có nền `#0FBFA8` với độ trong suốt `15%`, chữ và biểu tượng màu `#0FBFA8` hoặc `#FFFFFF`, bo góc `8px`.",
+                        "theme": {
+                          "bodyFont": "INTER",
+                          "bodyFontFamily": "Inter",
+                          "colorMode": "LIGHT",
+                          "colorVariant": "FIDELITY",
+                          "customColor": "#0fbfa8",
+                          "font": "BE_VIETNAM_PRO",
+                          "headlineFont": "BE_VIETNAM_PRO",
+                          "headlineFontFamily": "Be Vietnam Pro",
+                          "labelFont": "BE_VIETNAM_PRO",
+                          "labelFontFamily": "Be Vietnam Pro",
+                          "namedColors": {
+                            "background": "#f7f9fb",
+                            "error": "#ba1a1a",
+                            "error_container": "#ffdad6",
+                            "inverse_on_surface": "#eff1f3",
+                            "inverse_primary": "#47dcc4",
+                            "inverse_surface": "#2d3133",
+                            "on_background": "#191c1e",
+                            "on_error": "#ffffff",
+                            "on_error_container": "#93000a",
+                            "on_primary": "#ffffff",
+                            "on_primary_container": "#00473e",
+                            "on_primary_fixed": "#00201b",
+                            "on_primary_fixed_variant": "#005046",
+                            "on_secondary": "#ffffff",
+                            "on_secondary_container": "#506578",
+                            "on_secondary_fixed": "#061d2e",
+                            "on_secondary_fixed_variant": "#34495b",
+                            "on_surface": "#191c1e",
+                            "on_surface_variant": "#3c4a46",
+                            "on_tertiary": "#ffffff",
+                            "on_tertiary_container": "#5a3700",
+                            "on_tertiary_fixed": "#2a1700",
+                            "on_tertiary_fixed_variant": "#653e00",
+                            "outline": "#6c7a76",
+                            "outline_variant": "#bbcac5",
+                            "primary": "#006b5d",
+                            "primary_container": "#0fbfa8",
+                            "primary_fixed": "#6af9e0",
+                            "primary_fixed_dim": "#47dcc4",
+                            "secondary": "#4c6174",
+                            "secondary_container": "#cce2f9",
+                            "secondary_fixed": "#cfe5fc",
+                            "secondary_fixed_dim": "#b3c9df",
+                            "surface": "#f7f9fb",
+                            "surface_bright": "#f7f9fb",
+                            "surface_container": "#eceef0",
+                            "surface_container_high": "#e6e8ea",
+                            "surface_container_highest": "#e0e3e5",
+                            "surface_container_low": "#f2f4f6",
+                            "surface_container_lowest": "#ffffff",
+                            "surface_dim": "#d8dadc",
+                            "surface_tint": "#006b5d",
+                            "surface_variant": "#e0e3e5",
+                            "tertiary": "#855300",
+                            "tertiary_container": "#ec9700",
+                            "tertiary_fixed": "#ffddb8",
+                            "tertiary_fixed_dim": "#ffb95f"
+                          },
+                          "overrideNeutralColor": "#f8fafc",
+                          "overridePrimaryColor": "#0fbfa8",
+                          "overrideSecondaryColor": "#0b2233",
+                          "overrideTertiaryColor": "#f59e0b",
+                          "roundness": "ROUND_EIGHT",
+                          "spacing": {
+                            "gutter": "1rem",
+                            "margin": "1.5rem",
+                            "space-lg": "1.5rem",
+                            "space-md": "1rem",
+                            "space-sm": "0.5rem",
+                            "space-xl": "2rem",
+                            "space-xs": "0.25rem"
+                          },
+                          "spacingScale": 2,
+                          "typography": {
+                            "body-lg": {
+                              "fontFamily": "Inter",
+                              "fontSize": "16px",
+                              "fontWeight": "400",
+                              "lineHeight": "24px"
+                            },
+                            "body-md": {
+                              "fontFamily": "Inter",
+                              "fontSize": "14px",
+                              "fontWeight": "400",
+                              "lineHeight": "20px"
+                            },
+                            "body-sm": {
+                              "fontFamily": "Inter",
+                              "fontSize": "12px",
+                              "fontWeight": "400",
+                              "lineHeight": "18px"
+                            },
+                            "headline-lg": {
+                              "fontFamily": "Be Vietnam Pro",
+                              "fontSize": "32px",
+                              "fontWeight": "700",
+                              "letterSpacing": "-0.02em",
+                              "lineHeight": "40px"
+                            },
+                            "headline-lg-mobile": {
+                              "fontFamily": "Be Vietnam Pro",
+                              "fontSize": "24px",
+                              "fontWeight": "700",
+                              "letterSpacing": "-0.01em",
+                              "lineHeight": "32px"
+                            },
+                            "headline-md": {
+                              "fontFamily": "Be Vietnam Pro",
+                              "fontSize": "24px",
+                              "fontWeight": "600",
+                              "letterSpacing": "-0.01em",
+                              "lineHeight": "32px"
+                            },
+                            "headline-sm": {
+                              "fontFamily": "Be Vietnam Pro",
+                              "fontSize": "18px",
+                              "fontWeight": "600",
+                              "lineHeight": "26px"
+                            },
+                            "label-lg": {
+                              "fontFamily": "Be Vietnam Pro",
+                              "fontSize": "14px",
+                              "fontWeight": "600",
+                              "lineHeight": "20px"
+                            },
+                            "label-md": {
+                              "fontFamily": "Be Vietnam Pro",
+                              "fontSize": "12px",
+                              "fontWeight": "600",
+                              "letterSpacing": "0.01em",
+                              "lineHeight": "16px"
+                            },
+                            "label-sm": {
+                              "fontFamily": "Be Vietnam Pro",
+                              "fontSize": "11px",
+                              "fontWeight": "600",
+                              "letterSpacing": "0.02em",
+                              "lineHeight": "14px"
+                            },
+                            "title-md": {
+                              "fontFamily": "Be Vietnam Pro",
+                              "fontSize": "16px",
+                              "fontWeight": "600",
+                              "lineHeight": "24px"
+                            }
+                          }
+                        }
+                      },
+                      "name": "assets/f405455fee0f464d8f278c920af3c565",
+                      "version": "1"
+                    },
+                    "deviceType": "DESKTOP",
+                    "generatedBy": "HatterAgent",
+                    "height": "2082",
+                    "htmlCode": {
+                      "downloadUrl": "https://stitch.googleapis.com/v1/projects/15073043405383367037/files/23172e4f36464047bd97e56d90c9fac5:download",
+                      "mimeType": "text/html",
+                      "name": "projects/15073043405383367037/files/23172e4f36464047bd97e56d90c9fac5"
+                    },
+                    "id": "bef68687a93e4c61b9313af83f7551d9",
+                    "name": "projects/15073043405383367037/screens/bef68687a93e4c61b9313af83f7551d9",
+                    "prompt": "Chuyển toàn bộ màn hình Tổng quan vận hành sang THEME SÁNG (Light Theme) cho viewport desktop chuẩn Full HD 1920x1080 (tràn đầy chiều rộng fluid full-width, vừa tầm nhìn 1080px above the fold, chữ dễ đọc 14-16px), giữ nguyên toàn bộ dữ liệu mẫu, tiếng Việt có dấu, bố cục KPI 1 hàng, thanh cảnh báo SLA, bảng Kanban 4 cột và dải 8 bước trạng thái ở cuối.\n\nÁp dụng chính xác bảng màu mới:\n- Nền chính (main background): trắng / xám xanh rất nhạt #F4F8FA.\n- Sidebar bên trái: nền TRẮNG (#FFFFFF), viền phải màu xám nhạt, chữ navy đậm (#16303F). Mục đang chọn (\"Tổng quan\") có nền teal nhạt #E6F7F3 và chữ teal đậm.\n- Topbar: nền trắng (#FFFFFF), viền dưới nhạt.\n- Chữ chính: #16303F, chữ phụ: #64798A.\n- Điểm nhấn (nút \"Tạo phiếu mới\", trạng thái đạt chuẩn, badge tích cực): màu teal chủ đạo.\n- Thẻ KPI (4 thẻ trên 1 hàng): nền trắng, viền nhạt, icon có nền pastel nhạt tương ứng (teal nhạt, xanh lá nhạt, amber nhạt, hồng nhạt).\n- Thanh cảnh báo SLA: nền amber nhạt #FEF3E2 với chữ đậm rõ nét; riêng các mục/thẻ quá hạn hoặc sắp hết hạn SLA dùng nền đỏ nhạt #FDECEC với chữ đỏ đậm để vẫn nhận thấy mức độ khẩn cấp nhưng tổng thể vẫn SÁNG và nhẹ nhàng.\n- Bảng quy trình sửa chữa (Kanban 4 cột): nền cột #EDF2F5, các thẻ phiếu bên trong nền trắng, viền nhạt, bo góc lớn.\n- Dải 8 bước trạng thái quy trình chuẩn ở cuối: hiển thị trọn vẹn cả 8 bước trong tầm nhìn 1080px, không bị cắt chữ.",
+                    "screenMetadata": {
+                      "agentType": "PRO_AGENT",
+                      "status": "COMPLETE"
+                    },
+                    "screenType": "DESIGN",
+                    "screenshot": {
+                      "downloadUrl": "https://stitch.googleapis.com/v1/projects/15073043405383367037/files/c82741a405c84ff38d2539f45e2d9a11:download",
+                      "name": "projects/15073043405383367037/files/c82741a405c84ff38d2539f45e2d9a11"
+                    },
+                    "theme": {
+                      "bodyFont": "INTER",
+                      "bodyFontFamily": "Inter",
+                      "colorMode": "LIGHT",
+                      "colorVariant": "FIDELITY",
+                      "customColor": "#0fbfa8",
+                      "font": "BE_VIETNAM_PRO",
+                      "headlineFont": "BE_VIETNAM_PRO",
+                      "headlineFontFamily": "Be Vietnam Pro",
+                      "labelFont": "BE_VIETNAM_PRO",
+                      "labelFontFamily": "Be Vietnam Pro",
+                      "namedColors": {
+                        "background": "#f7f9fb",
+                        "error": "#ba1a1a",
+                        "error_container": "#ffdad6",
+                        "inverse_on_surface": "#eff1f3",
+                        "inverse_primary": "#47dcc4",
+                        "inverse_surface": "#2d3133",
+                        "on_background": "#191c1e",
+                        "on_error": "#ffffff",
+                        "on_error_container": "#93000a",
+                        "on_primary": "#ffffff",
+                        "on_primary_container": "#00473e",
+                        "on_primary_fixed": "#00201b",
+                        "on_primary_fixed_variant": "#005046",
+                        "on_secondary": "#ffffff",
+                        "on_secondary_container": "#506578",
+                        "on_secondary_fixed": "#061d2e",
+                        "on_secondary_fixed_variant": "#34495b",
+                        "on_surface": "#191c1e",
+                        "on_surface_variant": "#3c4a46",
+                        "on_tertiary": "#ffffff",
+                        "on_tertiary_container": "#5a3700",
+                        "on_tertiary_fixed": "#2a1700",
+                        "on_tertiary_fixed_variant": "#653e00",
+                        "outline": "#6c7a76",
+                        "outline_variant": "#bbcac5",
+                        "primary": "#006b5d",
+                        "primary_container": "#0fbfa8",
+                        "primary_fixed": "#6af9e0",
+                        "primary_fixed_dim": "#47dcc4",
+                        "secondary": "#4c6174",
+                        "secondary_container": "#cce2f9",
+                        "secondary_fixed": "#cfe5fc",
+                        "secondary_fixed_dim": "#b3c9df",
+                        "surface": "#f7f9fb",
+                        "surface_bright": "#f7f9fb",
+                        "surface_container": "#eceef0",
+                        "surface_container_high": "#e6e8ea",
+                        "surface_container_highest": "#e0e3e5",
+                        "surface_container_low": "#f2f4f6",
+                        "surface_container_lowest": "#ffffff",
+                        "surface_dim": "#d8dadc",
+                        "surface_tint": "#006b5d",
+                        "surface_variant": "#e0e3e5",
+                        "tertiary": "#855300",
+                        "tertiary_container": "#ec9700",
+                        "tertiary_fixed": "#ffddb8",
+                        "tertiary_fixed_dim": "#ffb95f"
+                      },
+                      "overrideNeutralColor": "#f8fafc",
+                      "overridePrimaryColor": "#0fbfa8",
+                      "overrideSecondaryColor": "#0b2233",
+                      "overrideTertiaryColor": "#f59e0b",
+                      "roundness": "ROUND_EIGHT",
+                      "spacing": {
+                        "gutter": "1rem",
+                        "margin": "1.5rem",
+                        "space-lg": "1.5rem",
+                        "space-md": "1rem",
+                        "space-sm": "0.5rem",
+                        "space-xl": "2rem",
+                        "space-xs": "0.25rem"
+                      },
+                      "spacingScale": 2,
+                      "typography": {
+                        "body-lg": {
+                          "fontFamily": "Inter",
+                          "fontSize": "16px",
+                          "fontWeight": "400",
+                          "lineHeight": "24px"
+                        },
+                        "body-md": {
+                          "fontFamily": "Inter",
+                          "fontSize": "14px",
+                          "fontWeight": "400",
+                          "lineHeight": "20px"
+                        },
+                        "body-sm": {
+                          "fontFamily": "Inter",
+                          "fontSize": "12px",
+                          "fontWeight": "400",
+                          "lineHeight": "18px"
+                        },
+                        "headline-lg": {
+                          "fontFamily": "Be Vietnam Pro",
+                          "fontSize": "32px",
+                          "fontWeight": "700",
+                          "letterSpacing": "-0.02em",
+                          "lineHeight": "40px"
+                        },
+                        "headline-lg-mobile": {
+                          "fontFamily": "Be Vietnam Pro",
+                          "fontSize": "24px",
+                          "fontWeight": "700",
+                          "letterSpacing": "-0.01em",
+                          "lineHeight": "32px"
+                        },
+                        "headline-md": {
+                          "fontFamily": "Be Vietnam Pro",
+                          "fontSize": "24px",
+                          "fontWeight": "600",
+                          "letterSpacing": "-0.01em",
+                          "lineHeight": "32px"
+                        },
+                        "headline-sm": {
+                          "fontFamily": "Be Vietnam Pro",
+                          "fontSize": "18px",
+                          "fontWeight": "600",
+                          "lineHeight": "26px"
+                        },
+                        "label-lg": {
+                          "fontFamily": "Be Vietnam Pro",
+                          "fontSize": "14px",
+                          "fontWeight": "600",
+                          "lineHeight": "20px"
+                        },
+                        "label-md": {
+                          "fontFamily": "Be Vietnam Pro",
+                          "fontSize": "12px",
+                          "fontWeight": "600",
+                          "letterSpacing": "0.01em",
+                          "lineHeight": "16px"
+                        },
+                        "label-sm": {
+                          "fontFamily": "Be Vietnam Pro",
+                          "fontSize": "11px",
+                          "fontWeight": "600",
+                          "letterSpacing": "0.02em",
+                          "lineHeight": "14px"
+                        },
+                        "title-md": {
+                          "fontFamily": "Be Vietnam Pro",
+                          "fontSize": "16px",
+                          "fontWeight": "600",
+                          "lineHeight": "24px"
+                        }
+                      }
+                    },
+                    "title": "Tổng quan vận hành - ServiceDesk (Light Theme 1920x1080)",
+                    "width": "2560"
+                  }
+                ],
+                "theme": {}
+              }
+            },
+            {
+              "text": "Đã chuyển màn hình **Tổng quan vận hành - ServiceDesk** sang **giao diện sáng (Light Theme)** tối ưu cho màn hình **Full HD 1920x1080**:\n\n- **Bảng màu sáng & nhẹ nhàng:** Nền chính `#F4F8FA`, sidebar trắng (`#FFFFFF`) với chữ navy đậm `#16303F`, mục đang chọn nền teal nhạt `#E6F7F3` chữ teal đậm, topbar trắng và viền phân tách mảnh.\n- **Thẻ KPI & Kanban:** 4 thẻ KPI nền trắng viền nhạt kết hợp icon nền pastel (teal, xanh lá, amber, hồng); 4 cột Kanban nền `#EDF2F5` với các thẻ phiếu trắng bo góc lớn.\n- **Cảnh báo SLA rõ ràng:** Thanh cảnh báo SLA dùng nền amber nhạt `#FEF3E2`, các thẻ/mục sắp hết hạn dùng nền đỏ nhạt `#FDECEC` chữ đỏ đậm để giữ độ ưu tiên nhưng vẫn hài hòa với tổng thể sáng.\n- **Bố cục 1920x1080:** Tràn đầy chiều rộng, giữ nguyên toàn bộ dữ liệu mẫu, tiếng Việt có dấu và dải 8 bước trạng thái ở cuối."
+            },
+            {
+              "suggestion": "Chuyển màn hình Tiếp nhận thiết bị sang Light Theme tương tự"
+            },
+            {
+              "suggestion": "Điều chỉnh lại độ tương phản hoặc kích thước chữ trên thẻ Kanban"
+            },
+            {
+              "suggestion": "Thêm bộ lọc nhanh theo kỹ thuật viên trên thanh công cụ"
+            }
+          ],
+          "projectId": "15073043405383367037",
+          "sessionId": "7864353048904279442"
+        }
+      }
+    }
+  }
+}

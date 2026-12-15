@@ -1,0 +1,1 @@
+package com.repairhub.backend.common; import java.util.UUID; public record UserProfile(UUID id,String fullName,String email,String role,UUID branchId) { public static UserProfile from(com.repairhub.backend.domain.User u){return new UserProfile(u.id,u.fullName,u.email,u.role.name(),u.branchId);} }

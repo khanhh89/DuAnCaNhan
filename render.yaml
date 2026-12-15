@@ -1,0 +1,101 @@
+# Render Blueprint — backend ServiceDesk/RepairHub (Spring Boot)
+# Áp dụng: Render Dashboard -> New -> Blueprint -> chọn repo này (file render.yaml ở root).
+# Các biến sync: false sẽ được Render hỏi giá trị ngay khi tạo Blueprint.
+# Spec đối chiếu: https://render.com/docs/blueprint-spec (server không còn native Java runtime
+# nên dùng runtime: docker với backend/Dockerfile).
+
+services:
+  # ----- Backend API (Docker) -----
+  - type: web
+    name: repairhub-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    region: singapore
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      # --- PostgreSQL (Render Postgres bên dưới) ---
+      # connectionString dạng postgresql://...; backend/render-entrypoint.sh tự đổi sang jdbc:.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: repairhub-db
+          property: connectionString
+      - key: DATABASE_HOST
+        fromDatabase:
+          name: repairhub-db
+          property: host
+      - key: DATABASE_PORT
+        fromDatabase:
+          name: repairhub-db
+          property: port
+      - key: DATABASE_NAME
+        fromDatabase:
+          name: repairhub-db
+          property: database
+      - key: DATABASE_USERNAME
+        fromDatabase:
+          name: repairhub-db
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: repairhub-db
+          property: password
+      # --- Render Key Value (Redis-compatible, chỉ kết nối nội bộ) ---
+      - key: REDIS_HOST
+        fromService:
+          type: keyvalue
+          name: repairhub-redis
+          property: host
+      - key: REDIS_PORT
+        fromService:
+          type: keyvalue
+          name: repairhub-redis
+          property: port
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: repairhub-redis
+          property: connectionString
+      # --- Bí mật tự sinh ---
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATA_ENCRYPTION_KEY
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        generateValue: true
+      # --- Tài khoản quản trị khởi tạo lần đầu (DataInitializer) ---
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        value: admin@repairhub.vn
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+      # --- CORS: điền URL frontend Render/domain thật của bạn, ví dụ https://repairhub-frontend.onrender.com ---
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      # --- Lưu trữ bằng chứng (S3/MinIO-compatible).
+      #     Render không có MinIO sẵn: trỏ tới MinIO/S3 bên ngoài (endpoint dạng https://...).
+      #     Nếu chưa có, điền endpoint giả như https://minio.example.com — API vẫn khởi động,
+      #     chỉ tính năng tải ảnh bằng chứng mới lỗi cho tới khi cấu hình đúng. ---
+      - key: MINIO_ENDPOINT
+        sync: false
+      - key: MINIO_ACCESS_KEY
+        sync: false
+      - key: MINIO_SECRET_KEY
+        sync: false
+      - key: MINIO_BUCKET
+        value: repairhub-evidence
+
+  # ----- Key Value thay Redis (cache/session phụ trợ) -----
+  - type: keyvalue
+    name: repairhub-redis
+    region: singapore
+    plan: free
+    ipAllowList: [] # Chỉ kết nối nội bộ trong cùng region, không mở public
+
+databases:
+  - name: repairhub-db
+    databaseName: repairhub
+    user: repairhub
+    postgresMajorVersion: '17'
+    region: singapore
+    plan: free
