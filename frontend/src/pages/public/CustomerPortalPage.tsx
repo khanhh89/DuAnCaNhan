@@ -1,221 +1,566 @@
-import { FormEvent, useState } from "react";
-import { Search, ShieldCheck } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
-import { lookupPortalTicket, respondPortalQuote, submitPortalReview } from "../../api/portal";
-import type { PortalLookup, PortalTicketView } from "../../api/types";
-import StatusBadge from "../../components/StatusBadge";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Camera,
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  CreditCard,
+  FileText,
+  Loader2,
+  Phone,
+  QrCode,
+  Search,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Ticket,
+  User,
+  Wrench,
+  X,
+} from "lucide-react";
+import {
+  lookupPortalTicket,
+  submitQuoteDecision,
+  type PortalTicketDetail,
+} from "../../api/portal";
+import { useToast } from "../../context/ToastContext";
 
-const statusNames: Record<string, string> = {
-  RECEIVED: "Tiếp nhận",
-  INSPECTING: "Đang kiểm tra",
-  QUOTED: "Đã lập báo giá",
-  WAITING_CONFIRMATION: "Chờ xác nhận",
-  REPAIRING: "Đang sửa chữa",
-  QA_CHECKING: "Kiểm tra chất lượng",
-  COMPLETED: "Hoàn tất",
-  DELIVERED: "Đã bàn giao",
-  ON_HOLD: "Tạm dừng",
-  CANCELLED: "Đã hủy",
-};
-
-function messageOf(error: unknown, fallback: string): string {
-  if (typeof error === "object" && error !== null && "response" in error) {
-    const response = (error as { response?: { data?: unknown } }).response;
-    const data = response?.data;
-    if (typeof data === "object" && data !== null && "message" in data) {
-      const message = (data as { message?: unknown }).message;
-      if (typeof message === "string" && message.trim()) return message;
-    }
-  }
-  return error instanceof Error && error.message ? error.message : fallback;
-}
-
-function formatMoney(value: number): string {
-  return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value);
-}
-
-function formatDate(value: string | null | undefined): string {
-  return value ? new Date(value).toLocaleString("vi-VN") : "Chưa xác định";
+function formatCurrency(amount: number): string {
+  return new Intl.NumberFormat("vi-VN").format(amount) + "đ";
 }
 
 export default function CustomerPortalPage() {
-  const [params] = useSearchParams();
-  const [ticket, setTicket] = useState<PortalTicketView | null>(null);
-  const [lookupProof, setLookupProof] = useState<PortalLookup | null>(null);
-  const [ticketCode, setTicketCode] = useState(params.get("ticket") ?? "");
-  const [phoneLast4, setPhoneLast4] = useState("");
-  const [error, setError] = useState("");
-  const [actionError, setActionError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const toast = useToast();
+
+  const [codeInput, setCodeInput] = useState(searchParams.get("code") ?? "");
+  const [phoneInput, setPhoneInput] = useState(searchParams.get("phone") ?? "");
+  const [ticket, setTicket] = useState<PortalTicketDetail | null>(null);
   const [loading, setLoading] = useState(false);
-  const [actionBusy, setActionBusy] = useState(false);
-  const [rejectionReason, setRejectionReason] = useState("");
-  const [reviewScore, setReviewScore] = useState("5");
-  const [reviewComment, setReviewComment] = useState("");
-  const [feedbackTags, setFeedbackTags] = useState("");
+  const [submittingDecision, setSubmittingDecision] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false);
 
-  async function lookup(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const proof = { ticketCode: ticketCode.trim(), phoneLast4: phoneLast4.trim() };
-    setLoading(true);
-    setError("");
-    setActionError("");
-    setSuccess("");
-    setTicket(null);
-    try {
-      const result = await lookupPortalTicket(proof);
-      setTicket(result);
-      setLookupProof(proof);
-    } catch (cause) {
-      setLookupProof(null);
-      setError(messageOf(cause, "Không thể tra cứu phiếu. Vui lòng thử lại."));
-    } finally {
-      setLoading(false);
+  const fetchTicket = useCallback(
+    async (code: string, phone: string, silentSuccess = false) => {
+      setLoading(true);
+      setHasSearched(true);
+      try {
+        const data = await lookupPortalTicket(code, phone);
+        setTicket(data);
+        if (!silentSuccess) {
+          toast.success("Tra cứu thành công", `Đã tải thông tin phiếu ${data.code}.`);
+        }
+      } catch (cause) {
+        setTicket(null);
+        const message =
+          cause instanceof Error && cause.message
+            ? cause.message
+            : "Không tìm thấy phiếu sửa chữa phù hợp với thông tin đã nhập.";
+        toast.error("Tra cứu thất bại", message);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [toast],
+  );
+
+  // Tự động tra cứu nếu người dùng đi từ thanh tra cứu nhanh ở Trang chủ (?code=...&phone=...)
+  useEffect(() => {
+    const qCode = searchParams.get("code")?.trim().toUpperCase() ?? "";
+    const qPhone = searchParams.get("phone")?.trim() ?? "";
+    if (qCode && /^\d{4}$/.test(qPhone)) {
+      setCodeInput(qCode);
+      setPhoneInput(qPhone);
+      void fetchTicket(qCode, qPhone, true);
     }
-  }
+  }, [searchParams, fetchTicket]);
 
-  async function decideQuote(approved: boolean) {
-    if (!lookupProof) return;
-    if (!approved && rejectionReason.trim().length < 10) {
-      setActionError("Lý do từ chối cần có ít nhất 10 ký tự.");
+  async function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const code = codeInput.trim().toUpperCase();
+    const phone = phoneInput.trim();
+
+    if (!code) {
+      toast.warning("Thiếu mã phiếu", "Vui lòng nhập mã phiếu sửa chữa trên biên nhận.");
       return;
     }
-    setActionBusy(true);
-    setActionError("");
-    setSuccess("");
+    if (!/^\d{4}$/.test(phone)) {
+      toast.warning("Số điện thoại chưa hợp lệ", "Vui lòng nhập đúng 4 số cuối số điện thoại.");
+      return;
+    }
+
+    setSearchParams({ code, phone });
+    await fetchTicket(code, phone);
+  }
+
+  async function handleQuoteDecision(decision: "APPROVED" | "REJECTED") {
+    if (!ticket) return;
+    setSubmittingDecision(true);
     try {
-      await respondPortalQuote({
-        lookup: lookupProof,
-        approved,
-        reason: approved ? undefined : rejectionReason.trim(),
-      });
-      setSuccess(approved ? "Bạn đã xác nhận báo giá." : "Đã ghi nhận yêu cầu từ chối báo giá.");
-      setRejectionReason("");
-      try {
-        setTicket(await lookupPortalTicket(lookupProof));
-      } catch (cause) {
-        setActionError(`Đã ghi nhận phản hồi nhưng chưa tải được trạng thái mới: ${messageOf(cause, "vui lòng tra cứu lại.")}`);
+      const updated = await submitQuoteDecision(ticket.code, ticket.phoneLast4, decision);
+      setTicket(updated);
+      if (decision === "APPROVED") {
+        toast.success(
+          "Đã xác nhận báo giá",
+          "Kỹ thuật viên đã nhận thông báo và bắt đầu sửa chữa thiết bị.",
+        );
+      } else {
+        toast.info(
+          "Đã gửi phản hồi từ chối",
+          "Điều phối viên sẽ liên hệ lại qua số điện thoại của bạn trong ít phút.",
+        );
       }
     } catch (cause) {
-      setActionError(messageOf(cause, "Không thể gửi phản hồi báo giá."));
+      toast.error(
+        "Thao tác thất bại",
+        cause instanceof Error && cause.message
+          ? cause.message
+          : "Không thể cập nhật phản hồi báo giá lúc này.",
+      );
     } finally {
-      setActionBusy(false);
+      setSubmittingDecision(false);
     }
   }
 
-  async function submitReview(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!lookupProof) return;
-    setActionBusy(true);
-    setActionError("");
-    setSuccess("");
-    try {
-      await submitPortalReview({
-        lookup: lookupProof,
-        review: {
-          score: Number(reviewScore),
-          comment: reviewComment.trim() || undefined,
-          feedbackTags: feedbackTags.trim() || undefined,
-        },
-      });
-      setSuccess("Cảm ơn bạn đã gửi đánh giá dịch vụ.");
-    } catch (cause) {
-      setActionError(messageOf(cause, "Không thể gửi đánh giá."));
-    } finally {
-      setActionBusy(false);
-    }
-  }
+  const totalQuote = ticket
+    ? ticket.quoteItems.reduce((sum, item) => sum + item.qty * item.unitPrice, 0)
+    : 0;
 
-  const pendingQuote = ticket?.status === "WAITING_CONFIRMATION"
-    ? ticket.quotations.find((quote) => quote.status === "SENT")
-    : undefined;
+  return (
+    <div className="sd-portal">
+      {/* TOP NAVBAR */}
+      <header className="sd-navbar">
+        <div className="sd-container sd-navbar-inner">
+          <Link to="/" className="sd-brand">
+            <span className="sd-brand-icon">
+              <Wrench size={18} />
+            </span>
+            <span className="sd-brand-name">ServiceDesk</span>
+          </Link>
 
-  return <main className="portal-page">
-    <div className="portal-heading">
-      <span className="eyebrow"><ShieldCheck size={15} /> CUSTOMER PORTAL</span>
-      <h1>Theo dõi hành trình thiết bị</h1>
-      <p>Nhập mã phiếu và 4 số cuối điện thoại để xem tiến độ sửa chữa an toàn.</p>
-    </div>
-    <form className="lookup-card" onSubmit={(event) => void lookup(event)}>
-      <label>Mã phiếu sửa chữa
-        <input value={ticketCode} onChange={(event) => setTicketCode(event.target.value)} placeholder="Nhập mã phiếu sửa chữa" required />
-      </label>
-      <label>4 số cuối điện thoại
-        <input value={phoneLast4} onChange={(event) => setPhoneLast4(event.target.value)} inputMode="numeric" pattern="[0-9]{4}" maxLength={4} placeholder="••••" required />
-      </label>
-      <button className="button button-primary" type="submit" disabled={loading}>
-        <Search size={17} />{loading ? "Đang tra cứu..." : "Tra cứu phiếu"}
-      </button>
-      {error && <p className="form-error lookup-error" role="alert">{error}</p>}
-    </form>
+          <div className="sd-portal-nav-right">
+            <Link to="/" className="sd-nav-link sd-back-link">
+              <ArrowLeft size={15} />
+              Về trang chủ
+            </Link>
+          </div>
+        </div>
+      </header>
 
-    {ticket && <section className="ticket-result" aria-live="polite">
-      <div className="result-title">
-        <div><span className="eyebrow">PHIẾU SỬA CHỮA</span><h2>{ticket.ticketCode}</h2></div>
-        <StatusBadge status={ticket.status} />
-      </div>
-      <div className="result-device">
-        <span>Thiết bị</span><strong>{[ticket.brand, ticket.model].filter(Boolean).join(" ") || "Chưa cập nhật"}</strong>
-        <span>Mã định danh</span><strong>{ticket.maskedIdentifier}</strong>
-        <span>Mức ưu tiên</span><strong>{ticket.priority}</strong>
-        <span>Ngày tiếp nhận</span><strong>{formatDate(ticket.receivedAt)}</strong>
-        <span>Dự kiến hoàn tất</span><strong>{formatDate(ticket.expectedCompletionAt)}</strong>
-      </div>
-
-      {actionError && <p className="form-error" role="alert">{actionError}</p>}
-      {success && <p className="inline-notice" role="status">{success}</p>}
-
-      {ticket.quotations.length > 0 && <section className="portal-result-section">
-        <h3>Báo giá</h3>
-        {ticket.quotations.map((quote) => <article className="portal-quote" key={quote.version}>
-          <div><b>Bản {quote.version}</b><span>{quote.status}</span></div>
-          <strong>{formatMoney(quote.totalAmount)}</strong>
-          {quote.note && <p>{quote.note}</p>}
-          {pendingQuote?.version === quote.version && <div className="portal-quote-actions">
-            <label>Lý do từ chối (tối thiểu 10 ký tự)
-              <input value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} minLength={10} />
-            </label>
-            <button className="button button-outline" type="button" disabled={actionBusy} onClick={() => void decideQuote(false)}>Từ chối báo giá</button>
-            <button className="button button-primary" type="button" disabled={actionBusy} onClick={() => void decideQuote(true)}>Chấp nhận báo giá</button>
-          </div>}
-        </article>)}
-      </section>}
-
-      {ticket.timeline.length > 0 && <section className="portal-result-section">
-        <h3>Lịch sử xử lý</h3>
-        <div className="timeline">
-          {ticket.timeline.map((item, index) => <div className="timeline-row" key={`${item.occurredAt}-${index}`}>
-            <span className="timeline-dot" />
+      {/* DARK SEARCH HERO */}
+      <section className="sd-portal-hero">
+        <div className="sd-container">
+          <div className="sd-portal-hero-inner">
             <div>
-              <strong>{item.fromStatus ? `${statusNames[item.fromStatus] ?? item.fromStatus} → ` : ""}{statusNames[item.toStatus] ?? item.toStatus}</strong>
-              {item.note && <small>{item.note}</small>}
-              <small>{formatDate(item.occurredAt)}</small>
+              <span className="sd-lookup-eyebrow">
+                <ShieldCheck size={14} />
+                CỔNG TRA CỨU &amp; DUYỆT BÁO GIÁ TRỰC TUYẾN
+              </span>
+              <h1>Theo dõi tiến độ thiết bị theo thời gian thực</h1>
+              <p>
+                Nhập mã phiếu trên biên nhận và 4 số cuối số điện thoại để xem ảnh ngoại quan,
+                duyệt báo giá linh kiện và tra cứu bảo hành điện tử.
+              </p>
             </div>
-          </div>)}
-        </div>
-      </section>}
 
-      {ticket.evidence.length > 0 && <section className="portal-result-section">
-        <h3>Ảnh tiếp nhận và bàn giao</h3>
-        <div className="portal-evidence-grid">
-          {ticket.evidence.map((item) => <a href={item.imageUrl} target="_blank" rel="noreferrer" key={`${item.phase}-${item.capturedAt}`}>
-            <img src={item.imageUrl} alt={item.description || `Ảnh ${item.phase.toLowerCase()}`} loading="lazy" />
-            <span>{item.phase} · {formatDate(item.capturedAt)}</span>
-          </a>)}
-        </div>
-      </section>}
+            <form className="sd-lookup-form" onSubmit={(e) => void handleSearch(e)} noValidate>
+              <div className="sd-lookup-input-group">
+                <Ticket size={16} />
+                <input
+                  type="text"
+                  placeholder="Mã phiếu (VD: SRV-261211-0024)"
+                  value={codeInput}
+                  onChange={(e) => setCodeInput(e.target.value)}
+                  disabled={loading}
+                />
+              </div>
 
-      {ticket.status === "DELIVERED" && <form className="portal-result-section portal-review-form" onSubmit={(event) => void submitReview(event)}>
-        <h3>Đánh giá dịch vụ</h3>
-        <label>Điểm đánh giá
-          <select value={reviewScore} onChange={(event) => setReviewScore(event.target.value)}>
-            {[5, 4, 3, 2, 1].map((score) => <option value={score} key={score}>{score} / 5</option>)}
-          </select>
-        </label>
-        <label>Nhận xét<input value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} maxLength={2000} /></label>
-        <label>Điểm nổi bật<input value={feedbackTags} onChange={(event) => setFeedbackTags(event.target.value)} placeholder="Chất lượng, đúng hẹn..." maxLength={500} /></label>
-        <button className="button button-primary" type="submit" disabled={actionBusy}>Gửi đánh giá</button>
-      </form>}
-    </section>}
-  </main>;
+              <div className="sd-lookup-divider" />
+
+              <div className="sd-lookup-input-group sd-lookup-phone">
+                <Phone size={15} />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  placeholder="4 số cuối SĐT"
+                  value={phoneInput}
+                  onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, ""))}
+                  disabled={loading}
+                />
+              </div>
+
+              <button type="submit" className="sd-btn sd-btn-primary" disabled={loading}>
+                {loading ? <Loader2 size={15} className="sd-spin" /> : <Search size={15} />}
+                {loading ? "Đang tìm..." : "Tra cứu"}
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      {/* MAIN CONTENT */}
+      <main className="sd-portal-main">
+        <div className="sd-container">
+          {loading ? (
+            <div className="sd-empty-card">
+              <div className="sd-empty-icon">
+                <Loader2 size={28} className="sd-spin" />
+              </div>
+              <h2>Đang tải thông tin phiếu sửa chữa...</h2>
+              <p>Hệ thống đang đồng bộ tiến độ xử lý và báo giá mới nhất từ trung tâm kỹ thuật.</p>
+            </div>
+          ) : !ticket ? (
+            <div className="sd-empty-card">
+              <div className="sd-empty-icon">
+                <Search size={26} />
+              </div>
+              <h2>
+                {hasSearched
+                  ? "Không tìm thấy thông tin phiếu sửa chữa"
+                  : "Nhập thông tin để bắt đầu tra cứu"}
+              </h2>
+              <p>
+                {hasSearched ? (
+                  <>
+                    Vui lòng đối chiếu lại <strong>Mã phiếu</strong> in trên biên nhận và{" "}
+                    <strong>4 số cuối số điện thoại</strong> đăng ký tại quầy tiếp nhận.
+                  </>
+                ) : (
+                  <>
+                    Vui lòng nhập <strong>Mã phiếu sửa chữa</strong> và{" "}
+                    <strong>4 số cuối số điện thoại</strong> ở thanh tìm kiếm phía trên.
+                  </>
+                )}
+              </p>
+            </div>
+          ) : (
+            <div className="sd-portal-grid">
+              {/* LEFT COLUMN */}
+              <div className="sd-portal-col">
+                <section className="sd-card">
+                  <div className="sd-ticket-header">
+                    <div className="sd-device-info">
+                      <div className="sd-device-icon">
+                        <Smartphone size={20} />
+                      </div>
+                      <div>
+                        <div className="sd-ticket-code-row">
+                          <strong>{ticket.code}</strong>
+                          <button
+                            type="button"
+                            className="sd-copy-btn"
+                            title="Sao chép mã phiếu"
+                            onClick={() => {
+                              void navigator.clipboard?.writeText(ticket.code);
+                              toast.info("Đã sao chép", `Đã sao chép mã phiếu ${ticket.code}`);
+                            }}
+                          >
+                            <Copy size={13} />
+                          </button>
+                          <span
+                            className={`sd-status-badge ${
+                              ticket.status === "COMPLETED" ? "badge-emerald" : "badge-blue"
+                            }`}
+                          >
+                            {ticket.status === "QUOTING" && "Chờ duyệt báo giá"}
+                            {ticket.status === "REPAIRING" && "Đang sửa chữa"}
+                            {ticket.status === "COMPLETED" && "Đã hoàn tất"}
+                            {ticket.status === "RECEIVED" && "Đã tiếp nhận"}
+                            {ticket.status === "CANCELLED" && "Đã hủy"}
+                          </span>
+                        </div>
+                        <p className="sd-device-sub">
+                          {ticket.deviceModel} • {ticket.deviceSpec} • IMEI/SN: {ticket.imeiMasked}
+                        </p>
+                      </div>
+                    </div>
+
+                    {ticket.slaText && (
+                      <span className="sd-sla-pill">
+                        <Clock size={13} />
+                        {ticket.slaText}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="sd-ticket-meta-box">
+                    <div>
+                      <span className="sd-meta-label">Khách hàng</span>
+                      <strong className="sd-meta-value">{ticket.customerName}</strong>
+                    </div>
+                    <div>
+                      <span className="sd-meta-label">Kỹ thuật viên phụ trách</span>
+                      <strong className="sd-meta-value">
+                        {ticket.technicianName || "Đang điều phối"}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="sd-meta-label">Tình trạng tiếp nhận</span>
+                      <strong className="sd-meta-value">{ticket.issueSummary}</strong>
+                    </div>
+                    <div>
+                      <span className="sd-meta-label">Dự kiến bàn giao</span>
+                      <strong className="sd-meta-value sd-text-teal">
+                        {ticket.estimatedHandover}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {/* Stepper */}
+                  <div className="sd-ticket-progress">
+                    <div className="sd-progress-head">
+                      <span>Tiến độ xử lý phiếu</span>
+                      <strong>Bước {ticket.stepIndex} / 4</strong>
+                    </div>
+
+                    <div className="sd-progress-bars">
+                      {[1, 2, 3, 4].map((step) => (
+                        <span key={step} className={step <= ticket.stepIndex ? "active" : ""} />
+                      ))}
+                    </div>
+
+                    <div className="sd-progress-labels">
+                      <span className={ticket.stepIndex >= 1 ? "sd-text-teal" : ""}>
+                        1. Tiếp nhận
+                      </span>
+                      <span className={ticket.stepIndex >= 2 ? "sd-text-teal" : ""}>
+                        2. Báo giá
+                      </span>
+                      <span className={ticket.stepIndex >= 3 ? "sd-text-teal" : ""}>
+                        3. Sửa chữa
+                      </span>
+                      <span className={ticket.stepIndex >= 4 ? "sd-text-teal" : ""}>
+                        4. Bàn giao
+                      </span>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Timeline Card */}
+                {ticket.timeline.length > 0 && (
+                  <section className="sd-card">
+                    <div className="sd-card-title-row">
+                      <Clock size={18} className="sd-text-teal" />
+                      <h2>Nhật ký xử lý chi tiết</h2>
+                    </div>
+
+                    <div className="sd-timeline">
+                      {ticket.timeline.map((ev, index) => (
+                        <div key={index} className={`sd-timeline-item ${ev.done ? "done" : ""}`}>
+                          <div className="sd-timeline-dot">
+                            {ev.done ? <Check size={12} /> : <span />}
+                          </div>
+                          <div className="sd-timeline-content">
+                            <div className="sd-timeline-top">
+                              <strong>{ev.title}</strong>
+                              <span>{ev.time}</span>
+                            </div>
+                            <p>{ev.detail}</p>
+                            <small>
+                              <User size={12} /> {ev.actor}
+                            </small>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {/* Intake Notes */}
+                {ticket.intakeNotes.length > 0 && (
+                  <section className="sd-card">
+                    <div className="sd-card-title-row">
+                      <Camera size={18} className="sd-text-teal" />
+                      <h2>Biên bản kiểm tra ngoại quan lúc tiếp nhận</h2>
+                    </div>
+                    <ul className="sd-checklist">
+                      {ticket.intakeNotes.map((note, idx) => (
+                        <li key={idx}>
+                          <CheckCircle2 size={15} />
+                          <span>{note}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
+
+              {/* RIGHT COLUMN */}
+              <div className="sd-portal-col">
+                <section className="sd-card">
+                  <div className="sd-card-head-between">
+                    <div className="sd-card-title-row">
+                      <FileText size={18} className="sd-text-teal" />
+                      <h2>Chi tiết báo giá sửa chữa</h2>
+                    </div>
+
+                    {ticket.quoteStatus === "APPROVED" && (
+                      <span className="sd-status-badge badge-emerald">Đã duyệt</span>
+                    )}
+                    {ticket.quoteStatus === "PENDING" && (
+                      <span className="sd-status-badge badge-amber">Chờ khách duyệt</span>
+                    )}
+                    {ticket.quoteStatus === "REJECTED" && (
+                      <span className="sd-status-badge badge-red">Đã từ chối</span>
+                    )}
+                  </div>
+
+                  {ticket.quoteItems.length === 0 ? (
+                    <p className="sd-muted-text">
+                      Kỹ thuật viên đang kiểm tra thiết bị và sẽ cập nhật bảng báo giá sớm nhất.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="sd-quote-list">
+                        {ticket.quoteItems.map((item) => (
+                          <div key={item.id} className="sd-quote-row">
+                            <div>
+                              <strong>{item.name}</strong>
+                              <span>
+                                SL: {item.qty} • Bảo hành {item.warrantyMonths} tháng
+                              </span>
+                            </div>
+                            <strong className="sd-quote-price">
+                              {formatCurrency(item.qty * item.unitPrice)}
+                            </strong>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="sd-quote-total">
+                        <span>Tổng chi phí dự kiến (Đã gồm VAT)</span>
+                        <strong>{formatCurrency(totalQuote)}</strong>
+                      </div>
+                    </>
+                  )}
+
+                  {ticket.quoteStatus === "PENDING" && ticket.quoteItems.length > 0 && (
+                    <div className="sd-quote-actions">
+                      <button
+                        type="button"
+                        className="sd-btn sd-btn-primary sd-btn-full"
+                        disabled={submittingDecision}
+                        onClick={() => void handleQuoteDecision("APPROVED")}
+                      >
+                        <CheckCircle2 size={16} />
+                        {submittingDecision
+                          ? "Đang gửi xác nhận..."
+                          : "Đồng ý báo giá & Tiến hành sửa"}
+                      </button>
+                      <button
+                        type="button"
+                        className="sd-btn sd-btn-outline sd-btn-full"
+                        disabled={submittingDecision}
+                        onClick={() => void handleQuoteDecision("REJECTED")}
+                      >
+                        Từ chối / Yêu cầu tư vấn thêm
+                      </button>
+                    </div>
+                  )}
+
+                  {ticket.quoteStatus === "APPROVED" &&
+                    ticket.paymentStatus === "UNPAID" &&
+                    totalQuote > 0 && (
+                      <div className="sd-quote-actions">
+                        <button
+                          type="button"
+                          className="sd-btn sd-btn-primary sd-btn-full"
+                          onClick={() => setShowQrModal(true)}
+                        >
+                          <QrCode size={16} />
+                          Thanh toán trực tuyến qua VietQR
+                        </button>
+                      </div>
+                    )}
+                </section>
+
+                {/* Payment & E-Warranty Card */}
+                <section className="sd-card sd-warranty-card">
+                  <div className="sd-card-title-row">
+                    <BadgeCheck size={18} className="sd-text-teal" />
+                    <h2>Thanh toán &amp; Bảo hành điện tử</h2>
+                  </div>
+
+                  <div className="sd-warranty-box">
+                    <div className="sd-warranty-row">
+                      <span>Trạng thái thanh toán</span>
+                      <strong
+                        className={
+                          ticket.paymentStatus === "PAID" ? "sd-text-teal" : "sd-text-amber"
+                        }
+                      >
+                        {ticket.paymentStatus === "PAID"
+                          ? "Đã thanh toán đủ"
+                          : "Thanh toán khi nghiệm thu"}
+                      </strong>
+                    </div>
+
+                    <div className="sd-warranty-row">
+                      <span>Hiệu lực bảo hành điện tử</span>
+                      <strong>
+                        {ticket.warrantyUntil
+                          ? `Đến ngày ${ticket.warrantyUntil}`
+                          : "Kích hoạt sau bàn giao"}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <p className="sd-warranty-note">
+                    <Sparkles size={14} />
+                    Phiếu bảo hành điện tử gắn liền với số IMEI/Serial thiết bị, không cần giữ giấy.
+                  </p>
+                </section>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* VIETQR PAYMENT MODAL */}
+      {showQrModal && ticket && (
+        <div className="sd-modal-backdrop" role="dialog" aria-modal="true">
+          <div className="sd-modal">
+            <div className="sd-modal-head">
+              <h3>
+                <CreditCard size={18} /> Thanh toán VietQR
+              </h3>
+              <button
+                type="button"
+                className="sd-icon-btn"
+                onClick={() => setShowQrModal(false)}
+                aria-label="Đóng"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="sd-qr-box">
+              <div className="sd-qr-placeholder">
+                <QrCode size={120} />
+              </div>
+              <p className="sd-qr-amount">{formatCurrency(totalQuote)}</p>
+              <span className="sd-qr-memo">Nội dung CK: {ticket.code}</span>
+            </div>
+
+            <button
+              type="button"
+              className="sd-btn sd-btn-outline sd-btn-full"
+              onClick={() => {
+                setShowQrModal(false);
+                void fetchTicket(ticket.code, ticket.phoneLast4);
+              }}
+            >
+              Kiểm tra trạng thái thanh toán
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

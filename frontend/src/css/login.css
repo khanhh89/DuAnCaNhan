@@ -1,0 +1,293 @@
+/* ========== SERVICEDESK LOGIN PAGE ========== */
+.sd-login-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.sd-login-shell {
+  width: 100%;
+  max-width: 1000px;
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 24px 48px -16px rgba(15, 23, 42, 0.14);
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  overflow: hidden;
+}
+
+/* Left Branding Panel */
+.sd-login-aside {
+  background: #0b1d2e;
+  color: #ffffff;
+  padding: 40px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  position: relative;
+}
+
+.sd-login-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #ffffff;
+  margin-bottom: 32px;
+}
+
+.sd-login-brand-name {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sd-login-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(45, 212, 191, 0.14);
+  border: 1px solid rgba(45, 212, 191, 0.28);
+  color: #2dd4bf;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-bottom: 16px;
+}
+
+.sd-login-aside h2 {
+  font-size: 25px;
+  line-height: 1.3;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 14px;
+}
+
+.sd-login-aside-desc {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #94a3b8;
+  margin: 0 0 26px;
+}
+
+.sd-login-perks {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.sd-login-perks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: #e2e8f0;
+}
+
+.sd-login-perks svg {
+  color: #2dd4bf;
+  flex-shrink: 0;
+}
+
+.sd-login-aside-footer {
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+
+.sd-login-portal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #2dd4bf;
+  font-weight: 600;
+  font-size: 13.5px;
+  text-decoration: none;
+}
+
+.sd-login-portal-link:hover {
+  text-decoration: underline;
+}
+
+/* Right Form Panel */
+.sd-login-form-panel {
+  padding: 32px 44px 44px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sd-login-top-nav {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 24px;
+}
+
+.sd-login-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.sd-login-back:hover {
+  color: #0d9488;
+}
+
+.sd-login-form-wrap {
+  max-width: 380px;
+  width: 100%;
+  margin: auto;
+}
+
+.sd-login-form-wrap h1 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  margin: 0 0 8px;
+}
+
+.sd-login-sub {
+  font-size: 14px;
+  color: #475569;
+  line-height: 1.55;
+  margin: 0 0 26px;
+}
+
+.sd-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sd-field-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sd-field label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.sd-field-hint {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.sd-input-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.sd-input-box:focus-within {
+  background: #ffffff;
+  border-color: #0d9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+}
+
+.sd-input-icon {
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.sd-input-box input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.sd-eye-btn {
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 6px;
+}
+
+.sd-eye-btn:hover {
+  color: #0f172a;
+  background: #e2e8f0;
+}
+
+.sd-login-submit {
+  width: 100%;
+  margin-top: 4px;
+  height: 46px;
+}
+
+.sd-login-security-note {
+  margin-top: 22px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+.sd-login-security-note svg {
+  color: #0d9488;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+@media (max-width: 860px) {
+  .sd-login-shell {
+    grid-template-columns: 1fr;
+    max-width: 460px;
+  }
+
+  .sd-login-aside {
+    display: none;
+  }
+
+  .sd-login-form-panel {
+    padding: 28px 24px 36px;
+  }
+}

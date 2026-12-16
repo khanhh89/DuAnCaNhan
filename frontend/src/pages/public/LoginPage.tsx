@@ -1,5 +1,19 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  Search,
+  ShieldCheck,
+  Wrench,
+} from "lucide-react";
 import { useAuth, type User } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 
@@ -24,6 +38,7 @@ export default function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const [logoutMessage] = useState(() => {
@@ -40,7 +55,6 @@ export default function LoginPage() {
     }
   }, [logoutMessage, toast]);
 
-  // Nếu đã có phiên đăng nhập thì chuyển thẳng vào đúng trang của vai trò đó
   if (user) {
     return <Navigate to={defaultRouteForRole(user.role)} replace />;
   }
@@ -52,7 +66,10 @@ export default function LoginPage() {
     }
 
     if (!EMAIL_REGEX.test(email)) {
-      toast.warning("Email không hợp lệ", "Vui lòng nhập đúng định dạng email (ví dụ: ten@repairhub.vn).");
+      toast.warning(
+        "Email không hợp lệ",
+        "Vui lòng nhập đúng định dạng email (ví dụ: ten@repairhub.vn).",
+      );
       return false;
     }
 
@@ -101,44 +118,141 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="login-page">
-      <section className="login-card">
-        <span className="brand-mark login-mark">R</span>
-        <span className="eyebrow">REPAIRHUB ENTERPRISE</span>
-        <h1>Chào mừng trở lại</h1>
-        <p className="muted">Đăng nhập để tiếp tục công việc của bạn.</p>
+    <main className="sd-login-page">
+      <div className="sd-login-shell">
+        {/* CỘT TRÁI: THÔNG TIN HỆ THỐNG (NAVY DARK) */}
+        <aside className="sd-login-aside">
+          <div>
+            <Link to="/" className="sd-login-brand">
+              <span className="sd-brand-icon">
+                <Wrench size={18} />
+              </span>
+              <span className="sd-login-brand-name">ServiceDesk</span>
+            </Link>
 
-        <form onSubmit={submit} className="form-stack" noValidate>
-          <label>
-            Email công việc
-            <input
-              name="email"
-              type="email"
-              placeholder="ten@repairhub.vn"
-              autoComplete="username"
-            />
-          </label>
+            <div className="sd-login-badge">
+              <ShieldCheck size={14} />
+              <span>HỆ THỐNG VẬN HÀNH NỘI BỘ</span>
+            </div>
 
-          <label>
-            Mật khẩu
-            <input
-              name="password"
-              type="password"
-              placeholder="Nhập mật khẩu"
-              autoComplete="current-password"
-            />
-          </label>
+            <h2>Không gian làm việc tập trung cho đội ngũ kỹ thuật</h2>
+            <p className="sd-login-aside-desc">
+              Điều phối tiếp nhận, chẩn đoán sửa chữa, xuất kho linh kiện và giám sát cam kết SLA
+              theo thời gian thực.
+            </p>
 
-          <button className="button button-primary button-wide" disabled={loading}>
-            {loading ? "Đang xác thực..." : "Đăng nhập"}
-          </button>
-        </form>
+            <ul className="sd-login-perks">
+              <li>
+                <CheckCircle2 size={16} />
+                <span>Phân quyền chặt chẽ theo 4 vai trò vận hành</span>
+              </li>
+              <li>
+                <Clock size={16} />
+                <span>Cảnh báo tự động khi phiếu sắp chạm ngưỡng SLA</span>
+              </li>
+              <li>
+                <ShieldCheck size={16} />
+                <span>Bảo mật phiên đăng nhập bằng JWT &amp; HttpOnly Cookie</span>
+              </li>
+            </ul>
+          </div>
 
-        <div className="login-footer">
-          <Link to="/">← Quay lại trang chủ</Link>
-          <span>Phiên đăng nhập được bảo vệ</span>
-        </div>
-      </section>
+          <div className="sd-login-aside-footer">
+            <span>Khách hàng cần kiểm tra tiến độ thiết bị?</span>
+            <Link to="/tra-cuu" className="sd-login-portal-link">
+              <Search size={14} />
+              Mở cổng tra cứu phiếu
+            </Link>
+          </div>
+        </aside>
+
+        {/* CỘT PHẢI: FORM ĐĂNG NHẬP */}
+        <section className="sd-login-form-panel" aria-labelledby="login-heading">
+          <div className="sd-login-top-nav">
+            <Link to="/" className="sd-login-back">
+              <ArrowLeft size={15} />
+              Quay lại trang chủ
+            </Link>
+          </div>
+
+          <div className="sd-login-form-wrap">
+            <span className="sd-eyebrow">CỔNG NHÂN VIÊN</span>
+            <h1 id="login-heading">Đăng nhập hệ thống</h1>
+            <p className="sd-login-sub">
+              Nhập email công việc và mật khẩu được cấp để truy cập bàn làm việc.
+            </p>
+
+            <form onSubmit={(e) => void submit(e)} className="sd-login-form" noValidate>
+              <div className="sd-field">
+                <label htmlFor="login-email">Email công việc</label>
+                <div className="sd-input-box">
+                  <Mail size={16} className="sd-input-icon" />
+                  <input
+                    id="login-email"
+                    name="email"
+                    type="email"
+                    placeholder="nhanvien@repairhub.vn"
+                    autoComplete="username"
+                    disabled={loading}
+                  />
+                </div>
+              </div>
+
+              <div className="sd-field">
+                <div className="sd-field-label-row">
+                  <label htmlFor="login-password">Mật khẩu</label>
+                  <span className="sd-field-hint">Tối thiểu 6 ký tự</span>
+                </div>
+                <div className="sd-input-box">
+                  <Lock size={16} className="sd-input-icon" />
+                  <input
+                    id="login-password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="••••••••"
+                    autoComplete="current-password"
+                    disabled={loading}
+                  />
+                  <button
+                    type="button"
+                    className="sd-eye-btn"
+                    aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    tabIndex={-1}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="sd-btn sd-btn-primary sd-btn-lg sd-login-submit"
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <Loader2 size={17} className="sd-spin" />
+                    Đang xác thực...
+                  </>
+                ) : (
+                  <>
+                    Đăng nhập hệ thống
+                    <ArrowRight size={17} />
+                  </>
+                )}
+              </button>
+            </form>
+
+            <div className="sd-login-security-note">
+              <Lock size={13} />
+              <span>
+                Tài khoản sẽ tự động tạm khóa 15 phút nếu nhập sai mật khẩu quá 5 lần liên tiếp.
+              </span>
+            </div>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
