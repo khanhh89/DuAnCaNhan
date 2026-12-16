@@ -1,258 +1,369 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { FormEvent, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Building2,
   CheckCircle2,
-  Clock,
   Eye,
   EyeOff,
+  KeyRound,
   Loader2,
   Lock,
-  Mail,
-  Search,
+  Phone,
   ShieldCheck,
+  User,
   Wrench,
 } from "lucide-react";
-import { useAuth, type User } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) || "/api";
 
-function defaultRouteForRole(role: User["role"]): string {
-  switch (role) {
-    case "ADMIN":
-      return "/staff/phan-quyen";
-    case "MANAGER":
-      return "/staff";
-    case "RECEPTIONIST":
-      return "/staff/tiep-nhan";
-    case "TECHNICIAN":
-      return "/staff/workflow";
-  }
-}
+const INTERNAL_ROLES = [
+  {
+    role: "Quản trị viên (Admin)",
+    desc: "Cấu hình chi nhánh, phân quyền nhân sự, giám sát SLA và báo cáo doanh thu.",
+  },
+  {
+    role: "Lễ tân & Điều phối",
+    desc: "Tiếp nhận thiết bị, chụp ảnh ngoại quan, xuất mã QR Hộ chiếu và hẹn trả máy.",
+  },
+  {
+    role: "Kỹ thuật viên (KTV)",
+    desc: "Chẩn đoán lỗi, lập báo giá linh kiện trực tuyến và cập nhật tiến độ QC.",
+  },
+  {
+    role: "Thủ kho linh kiện",
+    desc: "Quản lý tồn kho theo SKU, xuất linh kiện theo phiếu sửa và kiểm soát bảo hành.",
+  },
+];
 
 export default function LoginPage() {
-  const { user, login } = useAuth();
-  const toast = useToast();
-  const location = useLocation();
   const navigate = useNavigate();
+  const toast = useToast();
 
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [logoutMessage] = useState(() => {
-    const savedMessage = sessionStorage.getItem("repairhub.logoutMessage");
-    sessionStorage.removeItem("repairhub.logoutMessage");
-    return savedMessage ?? (location.state as { logoutMessage?: string } | null)?.logoutMessage;
-  });
-
-  const notifiedLogoutRef = useRef(false);
-  useEffect(() => {
-    if (logoutMessage && !notifiedLogoutRef.current) {
-      notifiedLogoutRef.current = true;
-      toast.info("Thông báo phiên làm việc", logoutMessage);
-    }
-  }, [logoutMessage, toast]);
-
-  if (user) {
-    return <Navigate to={defaultRouteForRole(user.role)} replace />;
-  }
-
-  function validate(email: string, password: string): boolean {
-    if (!email) {
-      toast.warning("Thiếu thông tin", "Email công việc không được để trống.");
-      return false;
-    }
-
-    if (!EMAIL_REGEX.test(email)) {
-      toast.warning(
-        "Email không hợp lệ",
-        "Vui lòng nhập đúng định dạng email (ví dụ: ten@repairhub.vn).",
-      );
-      return false;
-    }
-
-    if (!password) {
-      toast.warning("Thiếu thông tin", "Mật khẩu không được để trống.");
-      return false;
-    }
-
-    if (password.length < 6) {
-      toast.warning("Mật khẩu quá ngắn", "Mật khẩu phải có tối thiểu 6 ký tự.");
-      return false;
-    }
-
-    return true;
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") ?? "").trim();
-    const password = String(form.get("password") ?? "");
+    setErrorMsg(null);
 
-    if (!validate(email, password)) {
+    const cleanUser = username.trim();
+    if (!cleanUser) {
+      setErrorMsg("Vui lòng nhập tên đăng nhập hoặc email công việc.");
+      return;
+    }
+    if (!password) {
+      setErrorMsg("Vui lòng nhập mật khẩu đăng nhập.");
       return;
     }
 
-    setLoading(true);
+    setIsSubmitting(true);
     try {
-      const profile = await login(email, password);
-      toast.success("Đăng nhập thành công", `Xin chào ${profile.fullName}!`);
-      navigate(defaultRouteForRole(profile.role), { replace: true });
-    } catch (cause) {
-      const serverMessage =
-        cause instanceof Error && cause.message
-          ? cause.message
-          : "Không thể đăng nhập. Vui lòng kiểm tra email, mật khẩu và kết nối API.";
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          username: cleanUser,
+          email: cleanUser,
+          password,
+        }),
+      });
 
-      if (serverMessage.toLowerCase().includes("khóa")) {
-        toast.warning("Tài khoản bị hạn chế truy cập", serverMessage);
-      } else {
-        toast.error("Đăng nhập thất bại", serverMessage);
+      const payload = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        const message =
+          payload?.message ||
+          (response.status === 401 || response.status === 403
+            ? "Tài khoản hoặc mật khẩu không chính xác."
+            : "Đăng nhập thất bại. Vui lòng kiểm tra lại kết nối máy chủ.");
+        setErrorMsg(message);
+        return;
       }
+
+      const data = payload?.data ?? payload;
+      const token = data?.accessToken || data?.token || data?.jwt;
+
+      if (token) {
+        const storage = rememberMe ? localStorage : sessionStorage;
+        storage.setItem("accessToken", String(token));
+        if (data?.user) {
+          storage.setItem("currentUser", JSON.stringify(data.user));
+        }
+      }
+
+      toast.success(
+        "Đăng nhập thành công!",
+        "Đang chuyển hướng vào không gian làm việc nội bộ...",
+      );
+
+      const userRole = String(data?.user?.role || data?.role || "").toUpperCase();
+      if (userRole === "TECHNICIAN") {
+        navigate("/technician");
+      } else if (userRole === "RECEPTIONIST") {
+        navigate("/reception");
+      } else {
+        navigate("/admin");
+      }
+    } catch {
+      setErrorMsg("Không thể kết nối đến máy chủ xác thực. Vui lòng thử lại sau.");
     } finally {
-      setLoading(false);
+      setIsSubmitting(false);
     }
   }
 
   return (
-    <main className="sd-login-page">
-      <div className="sd-login-shell">
-        {/* CỘT TRÁI: THÔNG TIN HỆ THỐNG (NAVY DARK) */}
-        <aside className="sd-login-aside">
-          <div>
-            <Link to="/" className="sd-login-brand">
-              <span className="sd-brand-icon">
-                <Wrench size={18} />
-              </span>
-              <span className="sd-login-brand-name">ServiceDesk</span>
-            </Link>
-
-            <div className="sd-login-badge">
-              <ShieldCheck size={14} />
-              <span>HỆ THỐNG VẬN HÀNH NỘI BỘ</span>
+    <div className="min-h-screen bg-white text-slate-900 font-sans flex flex-col selection:bg-[#146c60] selection:text-white">
+      {/* ==================== TOP HEADER ==================== */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[74px] flex items-center justify-between gap-4">
+          <Link to="/" className="flex items-center gap-3 shrink-0 group">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#146c60] to-[#0d9488] text-white flex items-center justify-center shadow-md shadow-teal-800/25">
+              <Wrench size={20} />
             </div>
+            <div>
+              <div className="text-[15px] font-extrabold tracking-tight text-slate-900 leading-none">
+                REPAIRHUB <span className="text-[#146c60]">ENTERPRISE</span>
+              </div>
+              <div className="text-[11px] font-medium text-slate-500 mt-1">
+                Cổng Vận hành &amp; Điều phối Nội bộ
+              </div>
+            </div>
+          </Link>
 
-            <h2>Không gian làm việc tập trung cho đội ngũ kỹ thuật</h2>
-            <p className="sd-login-aside-desc">
-              Điều phối tiếp nhận, chẩn đoán sửa chữa, xuất kho linh kiện và giám sát cam kết SLA
-              theo thời gian thực.
-            </p>
-
-            <ul className="sd-login-perks">
-              <li>
-                <CheckCircle2 size={16} />
-                <span>Phân quyền chặt chẽ theo 4 vai trò vận hành</span>
-              </li>
-              <li>
-                <Clock size={16} />
-                <span>Cảnh báo tự động khi phiếu sắp chạm ngưỡng SLA</span>
-              </li>
-              <li>
-                <ShieldCheck size={16} />
-                <span>Bảo mật phiên đăng nhập bằng JWT &amp; HttpOnly Cookie</span>
-              </li>
-            </ul>
-          </div>
-
-          <div className="sd-login-aside-footer">
-            <span>Khách hàng cần kiểm tra tiến độ thiết bị?</span>
-            <Link to="/tra-cuu" className="sd-login-portal-link">
-              <Search size={14} />
-              Mở cổng tra cứu phiếu
+          <div className="flex items-center gap-3">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-[#146c60] text-slate-700 hover:text-[#146c60] text-xs sm:text-[13px] font-bold transition-colors whitespace-nowrap"
+            >
+              <ArrowLeft size={14} />
+              Về Trang chủ
             </Link>
+            <a
+              href="tel:19006868"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-orange-300 text-[13px] font-extrabold text-[#c84b11] hover:bg-orange-50 transition-colors whitespace-nowrap"
+            >
+              <Phone size={14} />
+              IT Helpdesk: 1900 6868
+            </a>
           </div>
-        </aside>
+        </div>
+      </header>
 
-        {/* CỘT PHẢI: FORM ĐĂNG NHẬP */}
-        <section className="sd-login-form-panel" aria-labelledby="login-heading">
-          <div className="sd-login-top-nav">
-            <Link to="/" className="sd-login-back">
-              <ArrowLeft size={15} />
-              Quay lại trang chủ
-            </Link>
-          </div>
-
-          <div className="sd-login-form-wrap">
-            <span className="sd-eyebrow">CỔNG NHÂN VIÊN</span>
-            <h1 id="login-heading">Đăng nhập hệ thống</h1>
-            <p className="sd-login-sub">
-              Nhập email công việc và mật khẩu được cấp để truy cập bàn làm việc.
-            </p>
-
-            <form onSubmit={(e) => void submit(e)} className="sd-login-form" noValidate>
-              <div className="sd-field">
-                <label htmlFor="login-email">Email công việc</label>
-                <div className="sd-input-box">
-                  <Mail size={16} className="sd-input-icon" />
-                  <input
-                    id="login-email"
-                    name="email"
-                    type="email"
-                    placeholder="nhanvien@repairhub.vn"
-                    autoComplete="username"
-                    disabled={loading}
-                  />
+      {/* ==================== MAIN CONTENT ==================== */}
+      <main className="flex-1 flex items-center py-10 sm:py-14 bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 w-full">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* LEFT COLUMN: SYSTEM & ROLE OVERVIEW (6 cols) */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="lg:col-span-6 space-y-6"
+            >
+              <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-teal-300 text-[#146c60] text-xs font-bold">
+                  <ShieldCheck size={14} className="text-[#c84b11]" />
+                  <span>Hệ thống phân quyền RBAC &amp; Giám sát SLA</span>
                 </div>
+
+                <h1 className="text-2xl sm:text-[34px] font-extrabold text-slate-900 leading-[1.18] tracking-tight">
+                  Không gian làm việc
+                  <span className="block mt-1 bg-gradient-to-r from-[#146c60] via-[#0d9488] to-[#c84b11] bg-clip-text text-transparent">
+                    Trung tâm Sửa chữa &amp; Bảo hành
+                  </span>
+                </h1>
+
+                <p className="text-sm text-slate-600 leading-relaxed max-w-lg">
+                  Đăng nhập bằng tài khoản nội bộ được cấp để quản lý phiếu tiếp nhận, điều phối kỹ
+                  thuật viên, xuất kho linh kiện và theo dõi cam kết thời gian xử lý (SLA).
+                </p>
               </div>
 
-              <div className="sd-field">
-                <div className="sd-field-label-row">
-                  <label htmlFor="login-password">Mật khẩu</label>
-                  <span className="sd-field-hint">Tối thiểu 6 ký tự</span>
+              {/* Role Matrix Card */}
+              <div className="bg-white border-[1.5px] border-slate-300 rounded-2xl p-5 space-y-3.5 shadow-2xs">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                    <Building2 size={15} className="text-[#146c60]" />
+                    Phân hệ nghiệp vụ tích hợp
+                  </span>
+                  <span className="text-[11px] font-bold text-[#146c60]">Toàn chuỗi chi nhánh</span>
                 </div>
-                <div className="sd-input-box">
-                  <Lock size={16} className="sd-input-icon" />
-                  <input
-                    id="login-password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
-                    autoComplete="current-password"
-                    disabled={loading}
-                  />
-                  <button
-                    type="button"
-                    className="sd-eye-btn"
-                    aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    tabIndex={-1}
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {INTERNAL_ROLES.map((item) => (
+                    <div
+                      key={item.role}
+                      className="p-3 rounded-xl bg-white border border-slate-200 hover:border-teal-300 transition-colors"
+                    >
+                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
+                        <CheckCircle2 size={14} className="text-[#146c60] shrink-0" />
+                        <span>{item.role}</span>
+                      </div>
+                      <p className="text-[11.5px] text-slate-600 mt-1 leading-relaxed">
+                        {item.desc}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               </div>
+            </motion.div>
 
-              <button
-                type="submit"
-                className="sd-btn sd-btn-primary sd-btn-lg sd-login-submit"
-                disabled={loading}
-              >
-                {loading ? (
-                  <>
-                    <Loader2 size={17} className="sd-spin" />
-                    Đang xác thực...
-                  </>
-                ) : (
-                  <>
-                    Đăng nhập hệ thống
-                    <ArrowRight size={17} />
-                  </>
+            {/* RIGHT COLUMN: LOGIN CARD (6 cols) */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: 0.05 }}
+              className="lg:col-span-6"
+            >
+              <div className="bg-white border-[1.5px] border-slate-300 rounded-2xl p-6 sm:p-8 shadow-sm max-w-md mx-auto lg:ml-auto lg:mr-0 relative overflow-hidden">
+                {/* Top brand accent bar */}
+                <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#146c60] via-[#0d9488] to-[#c84b11]" />
+
+                <div className="mb-6">
+                  <div className="w-11 h-11 rounded-xl bg-teal-50 border border-teal-200 text-[#146c60] flex items-center justify-center mb-3.5">
+                    <KeyRound size={20} />
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                    Đăng nhập Cổng nội bộ
+                  </h2>
+                  <p className="text-xs sm:text-[13px] text-slate-500 mt-1">
+                    Nhập tài khoản nhân sự được cấp bởi Quản trị viên hệ thống.
+                  </p>
+                </div>
+
+                {/* Error Alert */}
+                {errorMsg && (
+                  <div className="mb-4 p-3.5 rounded-xl bg-orange-50 border border-orange-300 flex items-start gap-2.5 text-xs text-[#9a3412]">
+                    <AlertCircle size={16} className="text-[#c84b11] shrink-0 mt-0.5" />
+                    <span className="font-semibold leading-relaxed">{errorMsg}</span>
+                  </div>
                 )}
-              </button>
-            </form>
 
-            <div className="sd-login-security-note">
-              <Lock size={13} />
-              <span>
-                Tài khoản sẽ tự động tạm khóa 15 phút nếu nhập sai mật khẩu quá 5 lần liên tiếp.
-              </span>
-            </div>
+                <form onSubmit={handleLogin} noValidate className="space-y-4">
+                  {/* Username / Email */}
+                  <div>
+                    <label
+                      htmlFor="login-username"
+                      className="block text-xs font-bold text-slate-700 mb-1.5"
+                    >
+                      Tên đăng nhập hoặc Email
+                    </label>
+                    <div className="relative">
+                      <User
+                        size={16}
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                      />
+                      <input
+                        id="login-username"
+                        type="text"
+                        autoComplete="username"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        placeholder="Ví dụ: admin hoặc nam.ktv@repairhub.vn"
+                        className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#146c60] focus:ring-3 focus:ring-[#146c60]/15 outline-none transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Password */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label
+                        htmlFor="login-password"
+                        className="block text-xs font-bold text-slate-700"
+                      >
+                        Mật khẩu
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          toast.info(
+                            "Khôi phục mật khẩu nội bộ",
+                            "Vui lòng liên hệ Quản trị viên chi nhánh hoặc gọi IT Helpdesk 1900 6868 để cấp lại mật khẩu.",
+                          )
+                        }
+                        className="text-[11.5px] font-bold text-[#146c60] hover:text-[#c84b11] transition-colors cursor-pointer"
+                      >
+                        Quên mật khẩu?
+                      </button>
+                    </div>
+
+                    <div className="relative">
+                      <Lock
+                        size={16}
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                      />
+                      <input
+                        id="login-password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Nhập mật khẩu..."
+                        className="w-full h-11 pl-10 pr-11 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#146c60] focus:ring-3 focus:ring-[#146c60]/15 outline-none transition-all"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Remember Me */}
+                  <div className="flex items-center justify-between pt-0.5">
+                    <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="w-4 h-4 rounded border-slate-300 accent-[#146c60]"
+                      />
+                      <span>Ghi nhớ phiên đăng nhập trên thiết bị này</span>
+                    </label>
+                  </div>
+
+                  {/* Submit Button */}
+                  <motion.button
+                    whileTap={{ scale: 0.985 }}
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="w-full h-11 mt-2 rounded-xl bg-gradient-to-r from-[#146c60] to-[#0d9488] hover:from-[#115e54] hover:to-[#0f766e] disabled:opacity-60 text-white font-bold text-sm inline-flex items-center justify-center gap-2 shadow-md shadow-teal-800/20 transition-all cursor-pointer"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 size={17} className="animate-spin" />
+                        Đang xác thực tài khoản...
+                      </>
+                    ) : (
+                      <>
+                        Đăng nhập hệ thống
+                        <ArrowRight size={16} />
+                      </>
+                    )}
+                  </motion.button>
+                </form>
+              
+              </div>
+            </motion.div>
           </div>
-        </section>
-      </div>
-    </main>
+        </div>
+      </main>
+    </div>
   );
 }

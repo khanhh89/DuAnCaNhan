@@ -1,566 +1,1044 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import {
+  AlertCircle,
   ArrowLeft,
-  BadgeCheck,
+  Award,
   Camera,
   Check,
   CheckCircle2,
   Clock,
-  Copy,
-  CreditCard,
-  FileText,
+  Cpu,
+  FileCheck2,
+  KeyRound,
   Loader2,
+  MapPin,
+  PenTool,
   Phone,
   QrCode,
+  RefreshCw,
   Search,
   ShieldCheck,
   Smartphone,
-  Sparkles,
-  Ticket,
-  User,
+  UserCheck,
+  Video,
   Wrench,
   X,
 } from "lucide-react";
-import {
-  lookupPortalTicket,
-  submitQuoteDecision,
-  type PortalTicketDetail,
-} from "../../api/portal";
 import { useToast } from "../../context/ToastContext";
 
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat("vi-VN").format(amount) + "đ";
+type TicketStage = 1 | 2 | 3 | 4 | 5;
+
+export interface QuoteItem {
+  id: string;
+  partName: string;
+  partCode: string;
+  warranty: string;
+  price: number;
+  selected: boolean;
 }
 
-export default function CustomerPortalPage() {
+export interface LookupRecord {
+  type: "TICKET" | "WARRANTY";
+  code: string;
+  phoneLast4?: string;
+  customerName: string;
+  deviceName: string;
+  imeiOrSerial: string;
+  receivedAt: string;
+  estimatedDone: string;
+  branchName: string;
+  branchAddress: string;
+  technicianName: string;
+  currentStage: TicketStage;
+  statusLabel: string;
+  issueDescription: string;
+  signedComponents: string[];
+  exteriorNotes: string[];
+  quoteStatus?: "PENDING_APPROVAL" | "APPROVED" | "REJECTED";
+  quoteItems?: QuoteItem[];
+  warrantyValidUntil?: string;
+  warrantyHistory?: Array<{
+    date: string;
+    ticketCode: string;
+    service: string;
+    branch: string;
+    warrantyPeriod: string;
+  }>;
+  timeline: Array<{
+    stage: TicketStage;
+    title: string;
+    time: string;
+    note: string;
+  }>;
+  liveCameraUrl?: string;
+}
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) || "/api";
+
+const STAGE_META = [
+  { step: 1, label: "Tiếp nhận & Ảnh 4 góc", icon: Camera },
+  { step: 2, label: "Ký tên linh kiện", icon: PenTool },
+  { step: 3, label: "Duyệt báo giá", icon: FileCheck2 },
+  { step: 4, label: "Sửa chữa & QC", icon: Wrench },
+  { step: 5, label: "Trả máy & Bảo hành", icon: ShieldCheck },
+] as const;
+
+function formatVnd(amount: number) {
+  return amount.toLocaleString("vi-VN") + " đ";
+}
+
+function normalizeLookupPayload(raw: Record<string, unknown>, fallbackType: "TICKET" | "WARRANTY"): LookupRecord {
+  const stageNum = Number(raw.currentStage ?? 1);
+  const clampedStage = (stageNum >= 1 && stageNum <= 5 ? stageNum : 1) as TicketStage;
+
+  return {
+    type: (raw.type as "TICKET" | "WARRANTY") || fallbackType,
+    code: String(raw.code ?? ""),
+    phoneLast4: raw.phoneLast4 ? String(raw.phoneLast4) : undefined,
+    customerName: String(raw.customerName ?? "Khách hàng"),
+    deviceName: String(raw.deviceName ?? "Thiết bị công nghệ"),
+    imeiOrSerial: String(raw.imeiOrSerial ?? "—"),
+    receivedAt: String(raw.receivedAt ?? "—"),
+    estimatedDone: String(raw.estimatedDone ?? "Đang cập nhật"),
+    branchName: String(raw.branchName ?? "Trung tâm RepairHub"),
+    branchAddress: String(raw.branchAddress ?? "—"),
+    technicianName: String(raw.technicianName ?? "Đang phân công"),
+    currentStage: clampedStage,
+    statusLabel: String(raw.statusLabel ?? "Đang xử lý"),
+    issueDescription: String(raw.issueDescription ?? "Không có mô tả chi tiết."),
+    signedComponents: Array.isArray(raw.signedComponents) ? raw.signedComponents.map(String) : [],
+    exteriorNotes: Array.isArray(raw.exteriorNotes) ? raw.exteriorNotes.map(String) : [],
+    quoteStatus: raw.quoteStatus as LookupRecord["quoteStatus"],
+    quoteItems: Array.isArray(raw.quoteItems)
+      ? raw.quoteItems.map((item: Record<string, unknown>, idx) => ({
+        id: String(item.id ?? `item-${idx}`),
+        partName: String(item.partName ?? ""),
+        partCode: String(item.partCode ?? ""),
+        warranty: String(item.warranty ?? "06 tháng"),
+        price: Number(item.price ?? 0),
+        selected: item.selected !== undefined ? Boolean(item.selected) : true,
+      }))
+      : undefined,
+    warrantyValidUntil: raw.warrantyValidUntil ? String(raw.warrantyValidUntil) : undefined,
+    warrantyHistory: Array.isArray(raw.warrantyHistory)
+      ? raw.warrantyHistory.map((h: Record<string, unknown>) => ({
+        date: String(h.date ?? ""),
+        ticketCode: String(h.ticketCode ?? ""),
+        service: String(h.service ?? ""),
+        branch: String(h.branch ?? ""),
+        warrantyPeriod: String(h.warrantyPeriod ?? ""),
+      }))
+      : undefined,
+    timeline: Array.isArray(raw.timeline)
+      ? raw.timeline.map((t: Record<string, unknown>, idx) => ({
+        stage: (Number(t.stage ?? idx + 1) as TicketStage),
+        title: String(t.title ?? ""),
+        time: String(t.time ?? ""),
+        note: String(t.note ?? ""),
+      }))
+      : [],
+    liveCameraUrl: raw.liveCameraUrl ? String(raw.liveCameraUrl) : undefined,
+  };
+}
+
+export default function LookupPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
 
-  const [codeInput, setCodeInput] = useState(searchParams.get("code") ?? "");
-  const [phoneInput, setPhoneInput] = useState(searchParams.get("phone") ?? "");
-  const [ticket, setTicket] = useState<PortalTicketDetail | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [submittingDecision, setSubmittingDecision] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
-  const [showQrModal, setShowQrModal] = useState(false);
+  const initialCode = searchParams.get("code") || "";
+  const initialPhone = searchParams.get("phone") || "";
 
-  const fetchTicket = useCallback(
-    async (code: string, phone: string, silentSuccess = false) => {
-      setLoading(true);
-      setHasSearched(true);
+  const [mode, setMode] = useState<"TICKET" | "WARRANTY">(
+    initialCode && !initialPhone ? "WARRANTY" : "TICKET",
+  );
+  const [codeInput, setCodeInput] = useState(initialCode);
+  const [phoneInput, setPhoneInput] = useState(initialPhone);
+
+  const [record, setRecord] = useState<LookupRecord | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSubmittingQuote, setIsSubmittingQuote] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showLiveCam, setShowLiveCam] = useState(false);
+
+  const fetchLookupFromApi = useCallback(
+    async (
+      targetCode: string,
+      targetPhone: string,
+      targetMode: "TICKET" | "WARRANTY",
+      signal?: AbortSignal,
+    ) => {
+      const cleanCode = targetCode.trim().toUpperCase();
+      if (!cleanCode) return;
+
+      setIsLoading(true);
+      setErrorMessage(null);
+
       try {
-        const data = await lookupPortalTicket(code, phone);
-        setTicket(data);
-        if (!silentSuccess) {
-          toast.success("Tra cứu thành công", `Đã tải thông tin phiếu ${data.code}.`);
+        const endpoint =
+          targetMode === "TICKET"
+            ? `${API_BASE_URL}/public/tickets/lookup?code=${encodeURIComponent(
+              cleanCode,
+            )}&phoneLast4=${encodeURIComponent(targetPhone.trim())}`
+            : `${API_BASE_URL}/public/warranties/lookup?code=${encodeURIComponent(cleanCode)}`;
+
+        const response = await fetch(endpoint, {
+          method: "GET",
+          headers: { Accept: "application/json" },
+          signal,
+        });
+
+        const payload = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          const serverMsg =
+            payload?.message ||
+            (response.status === 404
+              ? `Không tìm thấy dữ liệu cho mã "${cleanCode}".`
+              : "Không thể tải thông tin tra cứu từ máy chủ.");
+          setRecord(null);
+          setErrorMessage(serverMsg);
+          return;
         }
-      } catch (cause) {
-        setTicket(null);
-        const message =
-          cause instanceof Error && cause.message
-            ? cause.message
-            : "Không tìm thấy phiếu sửa chữa phù hợp với thông tin đã nhập.";
-        toast.error("Tra cứu thất bại", message);
+
+        const dataObj = payload?.data ?? payload;
+        if (!dataObj || typeof dataObj !== "object") {
+          setRecord(null);
+          setErrorMessage(`Không có dữ liệu trả về cho mã "${cleanCode}".`);
+          return;
+        }
+
+        setRecord(normalizeLookupPayload(dataObj as Record<string, unknown>, targetMode));
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+        setRecord(null);
+        setErrorMessage("Lỗi kết nối đến máy chủ. Vui lòng kiểm tra mạng và thử lại.");
       } finally {
-        setLoading(false);
+        setIsLoading(false);
       }
     },
-    [toast],
+    [],
   );
 
-  // Tự động tra cứu nếu người dùng đi từ thanh tra cứu nhanh ở Trang chủ (?code=...&phone=...)
+  const switchLookupMode = useCallback(
+    (nextMode: "TICKET" | "WARRANTY") => {
+      setMode(nextMode);
+      setCodeInput("");
+      setPhoneInput("");
+      setRecord(null);
+      setErrorMessage(null);
+      setSearchParams(nextMode === "WARRANTY" ? { mode: "warranty" } : {});
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [setSearchParams],
+  );
+
   useEffect(() => {
-    const qCode = searchParams.get("code")?.trim().toUpperCase() ?? "";
-    const qPhone = searchParams.get("phone")?.trim() ?? "";
-    if (qCode && /^\d{4}$/.test(qPhone)) {
-      setCodeInput(qCode);
-      setPhoneInput(qPhone);
-      void fetchTicket(qCode, qPhone, true);
-    }
-  }, [searchParams, fetchTicket]);
+    const urlCode = searchParams.get("code");
+    const urlPhone = searchParams.get("phone") || "";
+    const urlMode = searchParams.get("mode")?.toUpperCase();
 
-  async function handleSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const code = codeInput.trim().toUpperCase();
-    const phone = phoneInput.trim();
-
-    if (!code) {
-      toast.warning("Thiếu mã phiếu", "Vui lòng nhập mã phiếu sửa chữa trên biên nhận.");
-      return;
-    }
-    if (!/^\d{4}$/.test(phone)) {
-      toast.warning("Số điện thoại chưa hợp lệ", "Vui lòng nhập đúng 4 số cuối số điện thoại.");
+    if (!urlCode) {
+      if (urlMode === "WARRANTY") {
+        setMode("WARRANTY");
+      }
       return;
     }
 
-    setSearchParams({ code, phone });
-    await fetchTicket(code, phone);
+    const detectedMode: "TICKET" | "WARRANTY" =
+      urlMode === "WARRANTY" || !urlPhone ? "WARRANTY" : "TICKET";
+    setMode(detectedMode);
+    setCodeInput(urlCode);
+    setPhoneInput(urlPhone);
+
+    const controller = new AbortController();
+    fetchLookupFromApi(urlCode, urlPhone, detectedMode, controller.signal);
+    return () => controller.abort();
+  }, [searchParams, fetchLookupFromApi]);
+
+  function handleSearchSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const cleanCode = codeInput.trim().toUpperCase();
+    const cleanPhone = phoneInput.trim();
+
+    if (!cleanCode) {
+      toast.warning("Thiếu thông tin", "Vui lòng nhập mã phiếu hoặc mã QR Hộ chiếu.");
+      return;
+    }
+    if (mode === "TICKET" && !/^\d{4}$/.test(cleanPhone)) {
+      toast.warning("Chưa hợp lệ", "Vui lòng nhập đúng 4 số cuối số điện thoại.");
+      return;
+    }
+
+    if (mode === "TICKET") {
+      setSearchParams({ code: cleanCode, phone: cleanPhone });
+    } else {
+      setSearchParams({ code: cleanCode });
+    }
   }
 
-  async function handleQuoteDecision(decision: "APPROVED" | "REJECTED") {
-    if (!ticket) return;
-    setSubmittingDecision(true);
+  function toggleQuoteItem(itemId: string) {
+    if (!record || !record.quoteItems || record.quoteStatus !== "PENDING_APPROVAL") return;
+    setRecord({
+      ...record,
+      quoteItems: record.quoteItems.map((it) =>
+        it.id === itemId ? { ...it, selected: !it.selected } : it,
+      ),
+    });
+  }
+
+  async function submitQuoteDecision(decision: "APPROVED" | "REJECTED") {
+    if (!record) return;
+
+    const selectedIds =
+      record.quoteItems?.filter((item) => item.selected).map((item) => item.id) ?? [];
+
+    if (decision === "APPROVED" && selectedIds.length === 0) {
+      toast.warning("Chưa chọn hạng mục", "Vui lòng chọn ít nhất 1 hạng mục hoặc bấm Từ chối sửa.");
+      return;
+    }
+
+    setIsSubmittingQuote(true);
     try {
-      const updated = await submitQuoteDecision(ticket.code, ticket.phoneLast4, decision);
-      setTicket(updated);
+      const response = await fetch(
+        `${API_BASE_URL}/public/tickets/${encodeURIComponent(record.code)}/quote-decision`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            phoneLast4: phoneInput.trim() || record.phoneLast4,
+            decision,
+            selectedItemIds: decision === "APPROVED" ? selectedIds : [],
+          }),
+        },
+      );
+
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        toast.error("Thao tác thất bại", payload?.message || "Không thể gửi xác nhận báo giá.");
+        return;
+      }
+
+      if (payload?.data || payload?.code) {
+        setRecord(
+          normalizeLookupPayload((payload.data ?? payload) as Record<string, unknown>, record.type),
+        );
+      } else {
+        await fetchLookupFromApi(record.code, phoneInput.trim() || record.phoneLast4 || "", record.type);
+      }
+
       if (decision === "APPROVED") {
         toast.success(
-          "Đã xác nhận báo giá",
-          "Kỹ thuật viên đã nhận thông báo và bắt đầu sửa chữa thiết bị.",
+          "Đã phê duyệt báo giá!",
+          "Lệnh sửa chữa đã được chuyển ngay tới kỹ thuật viên.",
         );
       } else {
         toast.info(
-          "Đã gửi phản hồi từ chối",
-          "Điều phối viên sẽ liên hệ lại qua số điện thoại của bạn trong ít phút.",
+          "Đã ghi nhận từ chối báo giá",
+          "Kỹ thuật viên sẽ lắp lại nguyên trạng thiết bị và bàn giao miễn phí kiểm tra.",
         );
       }
-    } catch (cause) {
-      toast.error(
-        "Thao tác thất bại",
-        cause instanceof Error && cause.message
-          ? cause.message
-          : "Không thể cập nhật phản hồi báo giá lúc này.",
-      );
+    } catch {
+      toast.error("Lỗi kết nối", "Không thể kết nối tới máy chủ để cập nhật báo giá.");
     } finally {
-      setSubmittingDecision(false);
+      setIsSubmittingQuote(false);
     }
   }
 
-  const totalQuote = ticket
-    ? ticket.quoteItems.reduce((sum, item) => sum + item.qty * item.unitPrice, 0)
-    : 0;
+  const totalApprovedPrice =
+    record?.quoteItems?.reduce((sum, item) => (item.selected ? sum + item.price : sum), 0) ?? 0;
 
   return (
-    <div className="sd-portal">
-      {/* TOP NAVBAR */}
-      <header className="sd-navbar">
-        <div className="sd-container sd-navbar-inner">
-          <Link to="/" className="sd-brand">
-            <span className="sd-brand-icon">
-              <Wrench size={18} />
-            </span>
-            <span className="sd-brand-name">ServiceDesk</span>
+    <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-[#146c60] selection:text-white">
+      {/* ==================== TOP NAVBAR ==================== */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[74px] flex items-center justify-between gap-4">
+          <Link to="/" className="flex items-center gap-3 shrink-0 group">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#146c60] to-[#0d9488] text-white flex items-center justify-center shadow-md shadow-teal-800/25">
+              <Wrench size={20} />
+            </div>
+            <div>
+              <div className="text-[15px] font-extrabold tracking-tight text-slate-900 leading-none">
+                REPAIRHUB <span className="text-[#146c60]">ENTERPRISE</span>
+              </div>
+              <div className="text-[11px] font-medium text-slate-500 mt-1">
+                Hệ thống Bảo hành &amp; Sửa chữa
+              </div>
+            </div>
           </Link>
 
-          <div className="sd-portal-nav-right">
-            <Link to="/" className="sd-nav-link sd-back-link">
-              <ArrowLeft size={15} />
-              Về trang chủ
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Điều hướng chính">
+            <Link
+              to="/"
+              className="px-3.5 py-1.5 rounded-full text-[13.5px] font-semibold text-slate-600 hover:text-[#146c60] transition-colors whitespace-nowrap"
+            >
+              Trang chủ
             </Link>
+
+            <button
+              type="button"
+              onClick={() => switchLookupMode("TICKET")}
+              className={`px-3.5 py-1.5 rounded-full text-[13.5px] transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${mode === "TICKET"
+                  ? "font-bold text-[#146c60] border-[1.5px] border-[#146c60]"
+                  : "font-semibold text-slate-600 hover:text-[#146c60]"
+                }`}
+            >
+              {mode === "TICKET" && <span className="w-1.5 h-1.5 rounded-full bg-[#146c60]" />}
+              Tra cứu tiến độ
+            </button>
+
+            
+
+            <Link
+              to="/#bang-gia-chi-tiet"
+              className="px-3.5 py-1.5 rounded-full text-[13.5px] font-semibold text-slate-600 hover:text-[#146c60] transition-colors whitespace-nowrap"
+            >
+              Bảng giá dịch vụ
+            </Link>
+
+            <Link
+              to="/#he-thong-chi-nhanh"
+              className="px-3.5 py-1.5 rounded-full text-[13.5px] font-semibold text-slate-600 hover:text-[#146c60] transition-colors whitespace-nowrap"
+            >
+              Hệ thống chi nhánh
+            </Link>
+          </nav>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-teal-300 bg-white text-[#0f4c43] text-xs sm:text-[13px] font-bold hover:bg-[#146c60] hover:text-white hover:border-[#146c60] transition-all whitespace-nowrap"
+            >
+              <KeyRound size={14} className="text-[#c84b11]" />
+              Cổng nội bộ
+            </Link>
+            <a
+              href="tel:19006868"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-orange-300 text-[13.5px] font-extrabold text-[#c84b11] hover:bg-orange-50 transition-colors whitespace-nowrap"
+            >
+              <Phone size={14} />
+              1900 6868
+            </a>
           </div>
         </div>
       </header>
 
-      {/* DARK SEARCH HERO */}
-      <section className="sd-portal-hero">
-        <div className="sd-container">
-          <div className="sd-portal-hero-inner">
-            <div>
-              <span className="sd-lookup-eyebrow">
-                <ShieldCheck size={14} />
-                CỔNG TRA CỨU &amp; DUYỆT BÁO GIÁ TRỰC TUYẾN
-              </span>
-              <h1>Theo dõi tiến độ thiết bị theo thời gian thực</h1>
-              <p>
-                Nhập mã phiếu trên biên nhận và 4 số cuối số điện thoại để xem ảnh ngoại quan,
-                duyệt báo giá linh kiện và tra cứu bảo hành điện tử.
-              </p>
-            </div>
-
-            <form className="sd-lookup-form" onSubmit={(e) => void handleSearch(e)} noValidate>
-              <div className="sd-lookup-input-group">
-                <Ticket size={16} />
-                <input
-                  type="text"
-                  placeholder="Mã phiếu (VD: SRV-261211-0024)"
-                  value={codeInput}
-                  onChange={(e) => setCodeInput(e.target.value)}
-                  disabled={loading}
-                />
-              </div>
-
-              <div className="sd-lookup-divider" />
-
-              <div className="sd-lookup-input-group sd-lookup-phone">
-                <Phone size={15} />
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={4}
-                  placeholder="4 số cuối SĐT"
-                  value={phoneInput}
-                  onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, ""))}
-                  disabled={loading}
-                />
-              </div>
-
-              <button type="submit" className="sd-btn sd-btn-primary" disabled={loading}>
-                {loading ? <Loader2 size={15} className="sd-spin" /> : <Search size={15} />}
-                {loading ? "Đang tìm..." : "Tra cứu"}
-              </button>
-            </form>
+      {/* ==================== SEARCH BAR HEADER ==================== */}
+      <section className="pt-7 pb-6 bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="mb-5">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#146c60] hover:text-[#c84b11] mb-1.5 transition-colors"
+            >
+              <ArrowLeft size={14} />
+              Quay lại Trang chủ
+            </Link>
+            <h1 className="text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight">
+              Tra cứu Tiến độ Sửa chữa &amp; Hộ chiếu Bảo hành
+            </h1>
           </div>
+
+          <form
+            onSubmit={handleSearchSubmit}
+            className="bg-white border-[1.5px] border-slate-300 rounded-2xl p-4 sm:p-5 shadow-xs"
+            noValidate
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-end">
+              <div className="lg:col-span-3">
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Loại tra cứu
+                </label>
+                <div className="grid grid-cols-2 p-1 rounded-xl bg-white border border-slate-300 h-11">
+                  <button
+                    type="button"
+                    onClick={() => setMode("TICKET")}
+                    className={`rounded-lg text-xs font-bold transition-colors cursor-pointer ${mode === "TICKET"
+                        ? "bg-[#146c60] text-white"
+                        : "text-slate-600 hover:text-slate-900"
+                      }`}
+                  >
+                    Phiếu sửa chữa
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode("WARRANTY")}
+                    className={`rounded-lg text-xs font-bold transition-colors cursor-pointer ${mode === "WARRANTY"
+                        ? "bg-[#146c60] text-white"
+                        : "text-slate-600 hover:text-slate-900"
+                      }`}
+                  >
+                    Bảo hành / QR
+                  </button>
+                </div>
+              </div>
+
+              <div className={mode === "TICKET" ? "lg:col-span-4" : "lg:col-span-6"}>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  {mode === "TICKET"
+                    ? "Mã phiếu sửa chữa"
+                    : "Số IMEI / Serial hoặc Mã QR Hộ chiếu"}
+                </label>
+                <div className="relative">
+                  <Search
+                    size={16}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <input
+                    type="text"
+                    value={codeInput}
+                    onChange={(e) => setCodeInput(e.target.value)}
+                    placeholder={
+                      mode === "TICKET" ? "Nhập mã phiếu trên biên nhận..." : "Nhập IMEI / Serial / Mã QR..."
+                    }
+                    className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:border-[#146c60] focus:ring-3 focus:ring-[#146c60]/15 outline-none"
+                  />
+                </div>
+              </div>
+
+              {mode === "TICKET" && (
+                <div className="lg:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    4 số cuối SĐT
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={phoneInput}
+                    onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, ""))}
+                    placeholder="4 số cuối"
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:border-[#146c60] focus:ring-3 focus:ring-[#146c60]/15 outline-none"
+                  />
+                </div>
+              )}
+
+              <div className="lg:col-span-3">
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full h-11 px-5 rounded-xl bg-gradient-to-r from-[#c84b11] to-[#ea580c] hover:opacity-95 disabled:opacity-60 text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      Đang tải dữ liệu...
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw size={15} />
+                      Tra cứu tiến độ
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
       </section>
 
-      {/* MAIN CONTENT */}
-      <main className="sd-portal-main">
-        <div className="sd-container">
-          {loading ? (
-            <div className="sd-empty-card">
-              <div className="sd-empty-icon">
-                <Loader2 size={28} className="sd-spin" />
-              </div>
-              <h2>Đang tải thông tin phiếu sửa chữa...</h2>
-              <p>Hệ thống đang đồng bộ tiến độ xử lý và báo giá mới nhất từ trung tâm kỹ thuật.</p>
+      {/* ==================== MAIN RESULT CONTENT ==================== */}
+      <main className="py-8 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          {isLoading ? (
+            <div className="bg-white border-[1.5px] border-slate-300 rounded-2xl p-12 text-center max-w-xl mx-auto">
+              <Loader2 size={28} className="animate-spin text-[#146c60] mx-auto mb-3" />
+              <p className="text-sm font-bold text-slate-800">
+                Đang đồng bộ dữ liệu từ hệ thống RepairHub...
+              </p>
             </div>
-          ) : !ticket ? (
-            <div className="sd-empty-card">
-              <div className="sd-empty-icon">
-                <Search size={26} />
+          ) : errorMessage ? (
+            <div className="bg-white border-[1.5px] border-slate-300 rounded-2xl p-10 text-center max-w-xl mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-orange-50 border border-orange-200 text-[#c84b11] flex items-center justify-center mx-auto mb-3">
+                <AlertCircle size={24} />
               </div>
-              <h2>
-                {hasSearched
-                  ? "Không tìm thấy thông tin phiếu sửa chữa"
-                  : "Nhập thông tin để bắt đầu tra cứu"}
+              <h2 className="text-lg font-extrabold text-slate-900">Không thể hiển thị kết quả</h2>
+              <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                {errorMessage}
+              </p>
+            </div>
+          ) : !record ? (
+            <div className="bg-white border-[1.5px] border-slate-300 rounded-2xl p-10 text-center max-w-xl mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-[#146c60] flex items-center justify-center mx-auto mb-3">
+                <Search size={22} />
+              </div>
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                Nhập thông tin để tra cứu
               </h2>
-              <p>
-                {hasSearched ? (
-                  <>
-                    Vui lòng đối chiếu lại <strong>Mã phiếu</strong> in trên biên nhận và{" "}
-                    <strong>4 số cuối số điện thoại</strong> đăng ký tại quầy tiếp nhận.
-                  </>
-                ) : (
-                  <>
-                    Vui lòng nhập <strong>Mã phiếu sửa chữa</strong> và{" "}
-                    <strong>4 số cuối số điện thoại</strong> ở thanh tìm kiếm phía trên.
-                  </>
-                )}
+              <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                Điền mã phiếu sửa chữa kèm 4 số cuối số điện thoại, hoặc nhập số IMEI / Serial để
+                xem trạng thái trực tiếp từ hệ thống.
               </p>
             </div>
           ) : (
-            <div className="sd-portal-grid">
-              {/* LEFT COLUMN */}
-              <div className="sd-portal-col">
-                <section className="sd-card">
-                  <div className="sd-ticket-header">
-                    <div className="sd-device-info">
-                      <div className="sd-device-icon">
-                        <Smartphone size={20} />
-                      </div>
-                      <div>
-                        <div className="sd-ticket-code-row">
-                          <strong>{ticket.code}</strong>
-                          <button
-                            type="button"
-                            className="sd-copy-btn"
-                            title="Sao chép mã phiếu"
-                            onClick={() => {
-                              void navigator.clipboard?.writeText(ticket.code);
-                              toast.info("Đã sao chép", `Đã sao chép mã phiếu ${ticket.code}`);
-                            }}
-                          >
-                            <Copy size={13} />
-                          </button>
-                          <span
-                            className={`sd-status-badge ${
-                              ticket.status === "COMPLETED" ? "badge-emerald" : "badge-blue"
+            <div className="space-y-6">
+              {/* TOP DEVICE & STATUS SUMMARY CARD */}
+              <div className="bg-white border-[1.5px] border-slate-300 rounded-2xl p-5 sm:p-6 shadow-xs relative overflow-hidden">
+                <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#146c60] via-[#0d9488] to-[#c84b11]" />
+
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2.5 py-1 rounded-md bg-teal-50 border border-teal-300 text-xs font-extrabold text-[#146c60]">
+                        {record.type === "TICKET"
+                          ? `MÃ PHIẾU: ${record.code}`
+                          : `HỘ CHIẾU QR: ${record.code}`}
+                      </span>
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs font-bold border ${record.quoteStatus === "PENDING_APPROVAL"
+                            ? "bg-orange-50 text-[#c84b11] border-orange-300"
+                            : record.quoteStatus === "REJECTED"
+                              ? "bg-slate-100 text-slate-700 border-slate-300"
+                              : "bg-emerald-50 text-emerald-700 border-emerald-300"
+                          }`}
+                      >
+                        {record.statusLabel}
+                      </span>
+                    </div>
+
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+                      <Smartphone size={22} className="text-[#146c60] shrink-0" />
+                      {record.deviceName}
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      IMEI / Serial:{" "}
+                      <strong className="text-slate-800">{record.imeiOrSerial}</strong> • Khách
+                      hàng: <strong className="text-slate-800">{record.customerName}</strong>
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowLiveCam(true)}
+                      className="px-4 py-2.5 rounded-xl bg-white border-[1.5px] border-teal-400 hover:bg-teal-50 text-[#146c60] text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
+                      <Video size={15} />
+                      Xem Camera bàn kỹ thuật
+                    </button>
+                  </div>
+                </div>
+
+                {/* 5-STEP HORIZONTAL PROGRESS BAR */}
+                <div className="pt-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                    {STAGE_META.map((st) => {
+                      const Icon = st.icon;
+                      const isDone = record.currentStage > st.step;
+                      const isCurrent = record.currentStage === st.step;
+
+                      return (
+                        <div
+                          key={st.step}
+                          className={`rounded-xl p-3 border-[1.5px] transition-all ${isCurrent
+                              ? "bg-white border-[#146c60] shadow-xs"
+                              : isDone
+                                ? "bg-white border-teal-300"
+                                : "bg-white border-slate-200 opacity-65"
                             }`}
-                          >
-                            {ticket.status === "QUOTING" && "Chờ duyệt báo giá"}
-                            {ticket.status === "REPAIRING" && "Đang sửa chữa"}
-                            {ticket.status === "COMPLETED" && "Đã hoàn tất"}
-                            {ticket.status === "RECEIVED" && "Đã tiếp nhận"}
-                            {ticket.status === "CANCELLED" && "Đã hủy"}
-                          </span>
-                        </div>
-                        <p className="sd-device-sub">
-                          {ticket.deviceModel} • {ticket.deviceSpec} • IMEI/SN: {ticket.imeiMasked}
-                        </p>
-                      </div>
-                    </div>
-
-                    {ticket.slaText && (
-                      <span className="sd-sla-pill">
-                        <Clock size={13} />
-                        {ticket.slaText}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="sd-ticket-meta-box">
-                    <div>
-                      <span className="sd-meta-label">Khách hàng</span>
-                      <strong className="sd-meta-value">{ticket.customerName}</strong>
-                    </div>
-                    <div>
-                      <span className="sd-meta-label">Kỹ thuật viên phụ trách</span>
-                      <strong className="sd-meta-value">
-                        {ticket.technicianName || "Đang điều phối"}
-                      </strong>
-                    </div>
-                    <div>
-                      <span className="sd-meta-label">Tình trạng tiếp nhận</span>
-                      <strong className="sd-meta-value">{ticket.issueSummary}</strong>
-                    </div>
-                    <div>
-                      <span className="sd-meta-label">Dự kiến bàn giao</span>
-                      <strong className="sd-meta-value sd-text-teal">
-                        {ticket.estimatedHandover}
-                      </strong>
-                    </div>
-                  </div>
-
-                  {/* Stepper */}
-                  <div className="sd-ticket-progress">
-                    <div className="sd-progress-head">
-                      <span>Tiến độ xử lý phiếu</span>
-                      <strong>Bước {ticket.stepIndex} / 4</strong>
-                    </div>
-
-                    <div className="sd-progress-bars">
-                      {[1, 2, 3, 4].map((step) => (
-                        <span key={step} className={step <= ticket.stepIndex ? "active" : ""} />
-                      ))}
-                    </div>
-
-                    <div className="sd-progress-labels">
-                      <span className={ticket.stepIndex >= 1 ? "sd-text-teal" : ""}>
-                        1. Tiếp nhận
-                      </span>
-                      <span className={ticket.stepIndex >= 2 ? "sd-text-teal" : ""}>
-                        2. Báo giá
-                      </span>
-                      <span className={ticket.stepIndex >= 3 ? "sd-text-teal" : ""}>
-                        3. Sửa chữa
-                      </span>
-                      <span className={ticket.stepIndex >= 4 ? "sd-text-teal" : ""}>
-                        4. Bàn giao
-                      </span>
-                    </div>
-                  </div>
-                </section>
-
-                {/* Timeline Card */}
-                {ticket.timeline.length > 0 && (
-                  <section className="sd-card">
-                    <div className="sd-card-title-row">
-                      <Clock size={18} className="sd-text-teal" />
-                      <h2>Nhật ký xử lý chi tiết</h2>
-                    </div>
-
-                    <div className="sd-timeline">
-                      {ticket.timeline.map((ev, index) => (
-                        <div key={index} className={`sd-timeline-item ${ev.done ? "done" : ""}`}>
-                          <div className="sd-timeline-dot">
-                            {ev.done ? <Check size={12} /> : <span />}
-                          </div>
-                          <div className="sd-timeline-content">
-                            <div className="sd-timeline-top">
-                              <strong>{ev.title}</strong>
-                              <span>{ev.time}</span>
+                        >
+                          <div className="flex items-center justify-between mb-2">
+                            <div
+                              className={`w-8 h-8 rounded-lg flex items-center justify-center ${isCurrent
+                                  ? "bg-[#146c60] text-white"
+                                  : isDone
+                                    ? "bg-teal-50 text-[#146c60] border border-teal-200"
+                                    : "bg-slate-100 text-slate-500"
+                                }`}
+                            >
+                              {isDone ? <Check size={16} /> : <Icon size={16} />}
                             </div>
-                            <p>{ev.detail}</p>
-                            <small>
-                              <User size={12} /> {ev.actor}
-                            </small>
+                            <span
+                              className={`text-[10.5px] font-extrabold px-2 py-0.5 rounded ${isCurrent
+                                  ? "bg-[#c84b11] text-white"
+                                  : isDone
+                                    ? "bg-teal-50 text-[#146c60]"
+                                    : "bg-slate-100 text-slate-500"
+                                }`}
+                            >
+                              Bước {st.step}
+                            </span>
                           </div>
+                          <div className="text-xs font-bold text-slate-900">{st.label}</div>
                         </div>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {/* Intake Notes */}
-                {ticket.intakeNotes.length > 0 && (
-                  <section className="sd-card">
-                    <div className="sd-card-title-row">
-                      <Camera size={18} className="sd-text-teal" />
-                      <h2>Biên bản kiểm tra ngoại quan lúc tiếp nhận</h2>
-                    </div>
-                    <ul className="sd-checklist">
-                      {ticket.intakeNotes.map((note, idx) => (
-                        <li key={idx}>
-                          <CheckCircle2 size={15} />
-                          <span>{note}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
-              {/* RIGHT COLUMN */}
-              <div className="sd-portal-col">
-                <section className="sd-card">
-                  <div className="sd-card-head-between">
-                    <div className="sd-card-title-row">
-                      <FileText size={18} className="sd-text-teal" />
-                      <h2>Chi tiết báo giá sửa chữa</h2>
-                    </div>
+              {/* 2-COLUMN DETAIL GRID */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* LEFT 7 COLS */}
+                <div className="lg:col-span-7 space-y-6">
+                  {record.type === "TICKET" && record.quoteItems && record.quoteItems.length > 0 && (
+                    <div className="bg-white border-[1.5px] border-slate-300 rounded-2xl p-5 sm:p-6 shadow-xs">
+                      <div className="flex items-center justify-between gap-2 mb-4">
+                        <div>
+                          <h3 className="text-base font-extrabold text-slate-900">
+                            Bảng báo giá linh kiện &amp; dịch vụ
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            Chỉ tiến hành thay thế sau khi bạn bấm xác nhận phê duyệt trực tuyến.
+                          </p>
+                        </div>
+                        <span
+                          className={`text-[11px] font-extrabold px-2.5 py-1 rounded-md border whitespace-nowrap ${record.quoteStatus === "PENDING_APPROVAL"
+                              ? "bg-orange-50 text-[#c84b11] border-orange-300"
+                              : record.quoteStatus === "APPROVED"
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+                                : "bg-slate-100 text-slate-700 border-slate-300"
+                            }`}
+                        >
+                          {record.quoteStatus === "PENDING_APPROVAL"
+                            ? "Chờ khách duyệt"
+                            : record.quoteStatus === "APPROVED"
+                              ? "Đã phê duyệt"
+                              : "Đã từ chối"}
+                        </span>
+                      </div>
 
-                    {ticket.quoteStatus === "APPROVED" && (
-                      <span className="sd-status-badge badge-emerald">Đã duyệt</span>
-                    )}
-                    {ticket.quoteStatus === "PENDING" && (
-                      <span className="sd-status-badge badge-amber">Chờ khách duyệt</span>
-                    )}
-                    {ticket.quoteStatus === "REJECTED" && (
-                      <span className="sd-status-badge badge-red">Đã từ chối</span>
-                    )}
-                  </div>
-
-                  {ticket.quoteItems.length === 0 ? (
-                    <p className="sd-muted-text">
-                      Kỹ thuật viên đang kiểm tra thiết bị và sẽ cập nhật bảng báo giá sớm nhất.
-                    </p>
-                  ) : (
-                    <>
-                      <div className="sd-quote-list">
-                        {ticket.quoteItems.map((item) => (
-                          <div key={item.id} className="sd-quote-row">
-                            <div>
-                              <strong>{item.name}</strong>
-                              <span>
-                                SL: {item.qty} • Bảo hành {item.warrantyMonths} tháng
-                              </span>
+                      <div className="space-y-2.5">
+                        {record.quoteItems.map((item) => (
+                          <div
+                            key={item.id}
+                            onClick={() => toggleQuoteItem(item.id)}
+                            className={`p-3.5 rounded-xl border-[1.5px] flex items-start justify-between gap-3 transition-colors ${record.quoteStatus === "PENDING_APPROVAL" ? "cursor-pointer" : ""
+                              } ${item.selected
+                                ? "bg-white border-[#146c60]"
+                                : "bg-white border-slate-200 opacity-60"
+                              }`}
+                          >
+                            <div className="flex items-start gap-3">
+                              <input
+                                type="checkbox"
+                                checked={item.selected}
+                                disabled={record.quoteStatus !== "PENDING_APPROVAL"}
+                                onChange={() => { }}
+                                className="mt-1 w-4 h-4 accent-[#146c60]"
+                              />
+                              <div>
+                                <div className="text-xs sm:text-sm font-bold text-slate-900">
+                                  {item.partName}
+                                </div>
+                                <div className="text-[11px] text-slate-500 mt-0.5">
+                                  Mã kho: <span className="font-semibold">{item.partCode}</span> •
+                                  Bảo hành:{" "}
+                                  <span className="font-semibold text-[#146c60]">
+                                    {item.warranty}
+                                  </span>
+                                </div>
+                              </div>
                             </div>
-                            <strong className="sd-quote-price">
-                              {formatCurrency(item.qty * item.unitPrice)}
-                            </strong>
+                            <div className="text-sm font-extrabold text-[#c84b11] whitespace-nowrap">
+                              {formatVnd(item.price)}
+                            </div>
                           </div>
                         ))}
                       </div>
 
-                      <div className="sd-quote-total">
-                        <span>Tổng chi phí dự kiến (Đã gồm VAT)</span>
-                        <strong>{formatCurrency(totalQuote)}</strong>
-                      </div>
-                    </>
-                  )}
+                      <div className="mt-4 pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                          <span className="text-xs text-slate-500 block">
+                            Tổng chi phí trọn gói (Đã gồm công):
+                          </span>
+                          <span className="text-xl font-extrabold text-slate-900">
+                            {formatVnd(totalApprovedPrice)}
+                          </span>
+                        </div>
 
-                  {ticket.quoteStatus === "PENDING" && ticket.quoteItems.length > 0 && (
-                    <div className="sd-quote-actions">
-                      <button
-                        type="button"
-                        className="sd-btn sd-btn-primary sd-btn-full"
-                        disabled={submittingDecision}
-                        onClick={() => void handleQuoteDecision("APPROVED")}
-                      >
-                        <CheckCircle2 size={16} />
-                        {submittingDecision
-                          ? "Đang gửi xác nhận..."
-                          : "Đồng ý báo giá & Tiến hành sửa"}
-                      </button>
-                      <button
-                        type="button"
-                        className="sd-btn sd-btn-outline sd-btn-full"
-                        disabled={submittingDecision}
-                        onClick={() => void handleQuoteDecision("REJECTED")}
-                      >
-                        Từ chối / Yêu cầu tư vấn thêm
-                      </button>
+                        {record.quoteStatus === "PENDING_APPROVAL" && (
+                          <div className="flex items-center gap-2.5">
+                            <button
+                              type="button"
+                              disabled={isSubmittingQuote}
+                              onClick={() => submitQuoteDecision("REJECTED")}
+                              className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-50 text-slate-700 text-xs font-bold cursor-pointer"
+                            >
+                              Từ chối sửa
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isSubmittingQuote}
+                              onClick={() => submitQuoteDecision("APPROVED")}
+                              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#146c60] to-[#0d9488] hover:opacity-95 disabled:opacity-50 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                            >
+                              {isSubmittingQuote ? (
+                                <Loader2 size={15} className="animate-spin" />
+                              ) : (
+                                <CheckCircle2 size={15} />
+                              )}
+                              Phê duyệt sửa chữa
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
 
-                  {ticket.quoteStatus === "APPROVED" &&
-                    ticket.paymentStatus === "UNPAID" &&
-                    totalQuote > 0 && (
-                      <div className="sd-quote-actions">
-                        <button
-                          type="button"
-                          className="sd-btn sd-btn-primary sd-btn-full"
-                          onClick={() => setShowQrModal(true)}
-                        >
-                          <QrCode size={16} />
-                          Thanh toán trực tuyến qua VietQR
-                        </button>
+                  {record.type === "WARRANTY" &&
+                    record.warrantyHistory &&
+                    record.warrantyHistory.length > 0 && (
+                      <div className="bg-white border-[1.5px] border-slate-300 rounded-2xl p-5 sm:p-6 shadow-xs">
+                        <div className="flex items-center justify-between mb-4">
+                          <div>
+                            <h3 className="text-base font-extrabold text-slate-900">
+                              Lịch sử Bảo hành Điện tử Toàn chuỗi
+                            </h3>
+                            {record.warrantyValidUntil && (
+                              <p className="text-xs text-[#146c60] font-bold mt-0.5">
+                                Hiệu lực hiện tại: {record.warrantyValidUntil}
+                              </p>
+                            )}
+                          </div>
+                          <QrCode size={24} className="text-[#146c60]" />
+                        </div>
+
+                        <div className="space-y-3">
+                          {record.warrantyHistory.map((h) => (
+                            <div
+                              key={`${h.ticketCode}-${h.date}`}
+                              className="p-3.5 rounded-xl bg-white border border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                            >
+                              <div>
+                                <div className="text-xs font-extrabold text-slate-900">
+                                  {h.service}
+                                </div>
+                                <div className="text-[11px] text-slate-500 mt-0.5">
+                                  Ngày: {h.date} • Phiếu: {h.ticketCode} • {h.branch}
+                                </div>
+                              </div>
+                              <span className="text-[11px] font-bold px-2.5 py-1 rounded-md bg-teal-50 text-[#146c60] border border-teal-200 whitespace-nowrap w-fit">
+                                {h.warrantyPeriod}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     )}
-                </section>
 
-                {/* Payment & E-Warranty Card */}
-                <section className="sd-card sd-warranty-card">
-                  <div className="sd-card-title-row">
-                    <BadgeCheck size={18} className="sd-text-teal" />
-                    <h2>Thanh toán &amp; Bảo hành điện tử</h2>
+                  {/* DETAILED TIMELINE CARD */}
+                  <div className="bg-white border-[1.5px] border-slate-300 rounded-2xl p-5 sm:p-6 shadow-xs">
+                    <h3 className="text-base font-extrabold text-slate-900 mb-4">
+                      Nhật ký xử lý theo thời gian thực
+                    </h3>
+
+                    {record.timeline.length === 0 ? (
+                      <p className="text-xs text-slate-500">Chưa có nhật ký cập nhật.</p>
+                    ) : (
+                      <div className="space-y-4">
+                        {record.timeline.map((item) => {
+                          const isCompleted = record.currentStage >= item.stage;
+                          return (
+                            <div key={`${item.stage}-${item.title}`} className="flex items-start gap-3.5">
+                              <div
+                                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ${isCompleted
+                                    ? "bg-[#146c60] text-white"
+                                    : "bg-white border border-slate-300 text-slate-400"
+                                  }`}
+                              >
+                                {item.stage}
+                              </div>
+                              <div className="flex-1 pb-3 border-b border-slate-200 last:border-b-0 last:pb-0">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <h4
+                                    className={`text-xs sm:text-sm font-bold ${isCompleted ? "text-slate-900" : "text-slate-400"
+                                      }`}
+                                  >
+                                    {item.title}
+                                  </h4>
+                                  <span className="text-[11px] font-semibold text-slate-500 inline-flex items-center gap-1">
+                                    <Clock size={12} />
+                                    {item.time}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                                  {item.note}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
+                </div>
 
-                  <div className="sd-warranty-box">
-                    <div className="sd-warranty-row">
-                      <span>Trạng thái thanh toán</span>
-                      <strong
-                        className={
-                          ticket.paymentStatus === "PAID" ? "sd-text-teal" : "sd-text-amber"
-                        }
-                      >
-                        {ticket.paymentStatus === "PAID"
-                          ? "Đã thanh toán đủ"
-                          : "Thanh toán khi nghiệm thu"}
-                      </strong>
+                {/* RIGHT 5 COLS */}
+                <div className="lg:col-span-5 space-y-6">
+                  <div className="bg-white border-[1.5px] border-slate-300 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+                    <div className="flex items-center gap-2">
+                      <PenTool size={18} className="text-[#146c60]" />
+                      <h3 className="text-base font-extrabold text-slate-900">
+                        Minh bạch linh kiện &amp; Ngoại quan
+                      </h3>
                     </div>
 
-                    <div className="sd-warranty-row">
-                      <span>Hiệu lực bảo hành điện tử</span>
-                      <strong>
-                        {ticket.warrantyUntil
-                          ? `Đến ngày ${ticket.warrantyUntil}`
-                          : "Kích hoạt sau bàn giao"}
-                      </strong>
+                    <div className="p-3.5 rounded-xl bg-white border border-slate-200 text-xs space-y-1">
+                      <span className="font-bold text-slate-500 uppercase text-[10.5px]">
+                        Tình trạng lỗi tiếp nhận:
+                      </span>
+                      <p className="text-slate-800 font-medium leading-relaxed">
+                        {record.issueDescription}
+                      </p>
+                    </div>
+
+                    <div>
+                      <h4 className="text-xs font-extrabold text-slate-800 mb-2 flex items-center gap-1.5">
+                        <Cpu size={14} className="text-[#c84b11]" />
+                        Linh kiện khách đã ký tên niêm phong:
+                      </h4>
+                      {record.signedComponents.length === 0 ? (
+                        <p className="text-xs text-slate-500">Chưa ghi nhận linh kiện ký tên.</p>
+                      ) : (
+                        <ul className="space-y-1.5">
+                          {record.signedComponents.map((comp) => (
+                            <li
+                              key={comp}
+                              className="text-xs text-slate-700 flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-teal-200"
+                            >
+                              <CheckCircle2 size={14} className="text-[#146c60] shrink-0" />
+                              <span>{comp}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <div>
+                      <h4 className="text-xs font-extrabold text-slate-800 mb-2 flex items-center gap-1.5">
+                        <Camera size={14} className="text-[#146c60]" />
+                        Biên bản ảnh chụp ngoại quan 4 góc:
+                      </h4>
+                      {record.exteriorNotes.length === 0 ? (
+                        <p className="text-xs text-slate-500">Chưa có ghi chú ngoại quan.</p>
+                      ) : (
+                        <ul className="space-y-1.5 text-xs text-slate-600">
+                          {record.exteriorNotes.map((note) => (
+                            <li key={note} className="flex items-start gap-2">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0" />
+                              <span>{note}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   </div>
 
-                  <p className="sd-warranty-note">
-                    <Sparkles size={14} />
-                    Phiếu bảo hành điện tử gắn liền với số IMEI/Serial thiết bị, không cần giữ giấy.
-                  </p>
-                </section>
+                  <div className="bg-white border-[1.5px] border-slate-300 rounded-2xl p-5 sm:p-6 shadow-xs space-y-3.5">
+                    <h3 className="text-base font-extrabold text-slate-900">
+                      Thông tin Trung tâm phụ trách
+                    </h3>
+
+                    <div className="space-y-2.5 text-xs">
+                      <div className="flex items-start gap-2.5">
+                        <UserCheck size={16} className="text-[#146c60] shrink-0 mt-0.5" />
+                        <div>
+                          <span className="text-slate-500 block">Kỹ thuật viên đảm nhiệm:</span>
+                          <strong className="text-slate-900">{record.technicianName}</strong>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-2.5">
+                        <Clock size={16} className="text-[#c84b11] shrink-0 mt-0.5" />
+                        <div>
+                          <span className="text-slate-500 block">Thời gian dự kiến hoàn tất:</span>
+                          <strong className="text-slate-900">{record.estimatedDone}</strong>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-2.5">
+                        <MapPin size={16} className="text-[#1d6fa5] shrink-0 mt-0.5" />
+                        <div>
+                          <span className="text-slate-500 block">{record.branchName}:</span>
+                          <strong className="text-slate-900">{record.branchAddress}</strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-2 flex items-center gap-2 text-[11px] text-slate-600 border-t border-slate-200">
+                      <Award size={15} className="text-[#c84b11] shrink-0" />
+                      <span>Cần hỗ trợ gấp? Gọi trực tiếp điều phối viên: 1900 6868</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           )}
         </div>
       </main>
 
-      {/* VIETQR PAYMENT MODAL */}
-      {showQrModal && ticket && (
-        <div className="sd-modal-backdrop" role="dialog" aria-modal="true">
-          <div className="sd-modal">
-            <div className="sd-modal-head">
-              <h3>
-                <CreditCard size={18} /> Thanh toán VietQR
-              </h3>
-              <button
-                type="button"
-                className="sd-icon-btn"
-                onClick={() => setShowQrModal(false)}
-                aria-label="Đóng"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="sd-qr-box">
-              <div className="sd-qr-placeholder">
-                <QrCode size={120} />
-              </div>
-              <p className="sd-qr-amount">{formatCurrency(totalQuote)}</p>
-              <span className="sd-qr-memo">Nội dung CK: {ticket.code}</span>
-            </div>
-
-            <button
-              type="button"
-              className="sd-btn sd-btn-outline sd-btn-full"
-              onClick={() => {
-                setShowQrModal(false);
-                void fetchTicket(ticket.code, ticket.phoneLast4);
-              }}
+      {/* ==================== MODAL XEM CAMERA BÀN KỸ THUẬT ==================== */}
+      <AnimatePresence>
+        {showLiveCam && record && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-300"
             >
-              Kiểm tra trạng thái thanh toán
-            </button>
-          </div>
-        </div>
-      )}
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+                  <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping" />
+                  LIVE CAM • Bàn kỹ thuật ({record.branchName})
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowLiveCam(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {record.liveCameraUrl ? (
+                <div className="aspect-video rounded-xl overflow-hidden border border-slate-300 bg-black">
+                  <iframe
+                    src={record.liveCameraUrl}
+                    title={`Live Camera ${record.code}`}
+                    className="w-full h-full border-0"
+                    allow="autoplay; fullscreen"
+                  />
+                </div>
+              ) : (
+                <div className="aspect-video rounded-xl bg-slate-900 relative overflow-hidden flex flex-col items-center justify-center p-6 text-center border border-slate-700">
+                  <div className="absolute top-3 left-3 px-2.5 py-1 rounded bg-black/60 text-[11px] font-mono text-emerald-400">
+                    REC • {record.code} • 1080P
+                  </div>
+                  <Video size={36} className="text-teal-400 mb-2" />
+                  <p className="text-xs font-bold text-white">
+                    Chưa có luồng phát trực tiếp cho phiếu {record.code}
+                  </p>
+                  <p className="text-[11px] text-slate-400 mt-1 max-w-xs">
+                    Camera tự động kích hoạt khi thiết bị được đưa lên bàn thao tác kỹ thuật.
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-4 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowLiveCam(false)}
+                  className="px-4 py-2 rounded-xl bg-[#146c60] text-white text-xs font-bold cursor-pointer"
+                >
+                  Đóng cửa sổ Camera
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
