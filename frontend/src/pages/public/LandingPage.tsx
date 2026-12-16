@@ -356,8 +356,8 @@ export default function LandingPage() {
               )}
               <span
                 className={`relative z-10 inline-flex items-center gap-1.5 ${activeNav === "home"
-                    ? "font-bold text-[#146c60]"
-                    : "text-slate-600 hover:text-[#146c60]"
+                  ? "font-bold text-[#146c60]"
+                  : "text-slate-600 hover:text-[#146c60]"
                   }`}
               >
                 {activeNav === "home" && (
@@ -381,8 +381,8 @@ export default function LandingPage() {
               )}
               <span
                 className={`relative z-10 ${activeNav === "lookup"
-                    ? "font-bold text-[#146c60]"
-                    : "text-slate-600 hover:text-[#146c60]"
+                  ? "font-bold text-[#146c60]"
+                  : "text-slate-600 hover:text-[#146c60]"
                   }`}
               >
                 Tra cứu tiến độ
@@ -425,8 +425,8 @@ export default function LandingPage() {
               )}
               <span
                 className={`relative z-10 ${activeNav === "pricing"
-                    ? "font-bold text-[#146c60]"
-                    : "text-slate-600 hover:text-[#146c60]"
+                  ? "font-bold text-[#146c60]"
+                  : "text-slate-600 hover:text-[#146c60]"
                   }`}
               >
                 Bảng giá dịch vụ
@@ -450,8 +450,8 @@ export default function LandingPage() {
               )}
               <span
                 className={`relative z-10 ${activeNav === "branches"
-                    ? "font-bold text-[#146c60]"
-                    : "text-slate-600 hover:text-[#146c60]"
+                  ? "font-bold text-[#146c60]"
+                  : "text-slate-600 hover:text-[#146c60]"
                   }`}
               >
                 Hệ thống chi nhánh
@@ -631,7 +631,7 @@ export default function LandingPage() {
                     <motion.button
                       whileTap={{ scale: 0.98 }}
                       type="submit"
-                      className="h-11 px-5 rounded-xl rh-btn-terracotta text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="h-11 px-5 rounded-xl bg-[#c84b11] hover:bg-[#b03f0c] text-white font-bold text-sm inline-flex items-center justify-center gap-2 shadow-md shadow-orange-700/25 transition-colors cursor-pointer"
                     >
                       Tra cứu ngay
                       <ArrowRight size={16} />
@@ -1156,8 +1156,8 @@ export default function LandingPage() {
                 <div
                   key={faq.q}
                   className={`rounded-2xl border-[1.5px] transition-colors overflow-hidden bg-white ${isOpen
-                      ? "border-[#146c60] shadow-xs"
-                      : "border-slate-300 hover:border-slate-400"
+                    ? "border-[#146c60] shadow-xs"
+                    : "border-slate-300 hover:border-slate-400"
                     }`}
                 >
                   <button

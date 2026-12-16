@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   AlertCircle,
@@ -17,6 +17,7 @@ import {
   User,
   Wrench,
 } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) || "/api";
@@ -43,6 +44,7 @@ const INTERNAL_ROLES = [
 export default function LoginPage() {
   const navigate = useNavigate();
   const toast = useToast();
+  const auth = useAuth() as Record<string, unknown>;
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -50,6 +52,10 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  if (auth?.user) {
+    return <Navigate to="/staff" replace />;
+  }
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,6 +73,20 @@ export default function LoginPage() {
 
     setIsSubmitting(true);
     try {
+      const authLoginFn = auth?.login as
+        | ((...args: unknown[]) => Promise<unknown> | unknown)
+        | undefined;
+
+      // Trường hợp AuthContext có hàm login(username, password)
+      if (typeof authLoginFn === "function" && authLoginFn.length >= 2) {
+        const result = await authLoginFn(cleanUser, password);
+        if (result !== false) {
+          toast.success("Đăng nhập thành công!", "Đang chuyển vào không gian vận hành...");
+          navigate("/staff", { replace: true });
+          return;
+        }
+      }
+
       const response = await fetch(`${API_BASE_URL}/auth/login`, {
         method: "POST",
         headers: {
@@ -94,30 +114,33 @@ export default function LoginPage() {
 
       const data = payload?.data ?? payload;
       const token = data?.accessToken || data?.token || data?.jwt;
+      const userProfile = data?.user ?? {
+        username: cleanUser,
+        fullName: data?.fullName || cleanUser,
+        role: data?.role || "ADMIN",
+      };
 
       if (token) {
         const storage = rememberMe ? localStorage : sessionStorage;
         storage.setItem("accessToken", String(token));
-        if (data?.user) {
-          storage.setItem("currentUser", JSON.stringify(data.user));
-        }
+        storage.setItem("token", String(token));
+        storage.setItem("currentUser", JSON.stringify(userProfile));
       }
 
-      toast.success(
-        "Đăng nhập thành công!",
-        "Đang chuyển hướng vào không gian làm việc nội bộ...",
-      );
-
-      const userRole = String(data?.user?.role || data?.role || "").toUpperCase();
-      if (userRole === "TECHNICIAN") {
-        navigate("/technician");
-      } else if (userRole === "RECEPTIONIST") {
-        navigate("/reception");
-      } else {
-        navigate("/admin");
+      if (typeof authLoginFn === "function" && authLoginFn.length < 2) {
+        await authLoginFn(data);
+      } else if (typeof auth?.setUser === "function") {
+        (auth.setUser as (u: unknown) => void)(userProfile);
       }
-    } catch {
-      setErrorMsg("Không thể kết nối đến máy chủ xác thực. Vui lòng thử lại sau.");
+
+      toast.success("Đăng nhập thành công!", "Đang chuyển vào không gian vận hành...");
+      navigate("/staff", { replace: true });
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : "Không thể kết nối đến máy chủ xác thực. Vui lòng thử lại sau.";
+      setErrorMsg(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -358,7 +381,6 @@ export default function LoginPage() {
                     )}
                   </motion.button>
                 </form>
-              
               </div>
             </motion.div>
           </div>
