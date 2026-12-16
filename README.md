@@ -70,7 +70,7 @@ Repo đã có sẵn `render.yaml` ở thư mục gốc và `backend/Dockerfile` 
 3. Sau khi deploy xong, API ở `https://repairhub-backend.onrender.com/api/v1`, kiểm tra khỏe bằng `https://repairhub-backend.onrender.com/actuator/health`. Đăng nhập admin bằng email/số điện thoại đã đặt ở bước 2 (`BOOTSTRAP_ADMIN_*` chỉ tạo tài khoản khi DB chưa có user đó — xem `DataInitializer`).
 4. Nhớ trỏ frontend về backend mới: đặt `VITE_API_BASE_URL=https://repairhub-backend.onrender.com/api/v1` cho frontend.
 
-Cơ chế cổng/kết nối: Render cấp cổng qua env `PORT` (backend đã đọc `${PORT:${SERVER_PORT:8080}}`); `DATABASE_URL` của Render dạng `postgresql://...` được `backend/render-entrypoint.sh` tự đổi sang `jdbc:postgresql://...` lúc khởi động, đồng thời bóc `REDIS_URL` của Key Value thành `REDIS_HOST/PORT/USERNAME/PASSWORD`. Health check dùng `/actuator/health`; nếu không dùng Redis/Key Value thì đặt `REDIS_HEALTH_ENABLED=false`.
+Cơ chế cổng/kết nối: Render cấp cổng qua env `PORT` (backend đã đọc `${PORT:${SERVER_PORT:8080}}`); Blueprint cung cấp riêng `DATABASE_HOST/PORT/NAME/USERNAME/PASSWORD` để Spring tạo JDBC URL hợp lệ, không dùng trực tiếp connection string `postgresql://` làm JDBC URL. Entrypoint cũng bóc `REDIS_URL` của Key Value thành `REDIS_HOST/PORT/USERNAME/PASSWORD`. Health check dùng `/actuator/health`; nếu không dùng Redis/Key Value thì đặt `REDIS_HEALTH_ENABLED=false`.
 
 Lưu ý gói free: web service ngủ đông khi không có request (request đầu tiên sau idle sẽ lạnh), Postgres free có hạn dùng và Key Value free không persist — phù hợp chạy thử/demo, lên production hãy nâng plan và cấu hình backup.
 

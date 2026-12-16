@@ -15,12 +15,7 @@ services:
     plan: free
     healthCheckPath: /actuator/health
     envVars:
-      # --- PostgreSQL (Render Postgres bên dưới) ---
-      # connectionString dạng postgresql://...; backend/render-entrypoint.sh tự đổi sang jdbc:.
-      - key: DATABASE_URL
-        fromDatabase:
-          name: repairhub-db
-          property: connectionString
+      # --- PostgreSQL (dùng host/user/password riêng để Spring tạo JDBC URL hợp lệ) ---
       - key: DATABASE_HOST
         fromDatabase:
           name: repairhub-db
