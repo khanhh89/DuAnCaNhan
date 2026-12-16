@@ -1,7 +1,10 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 
 const baseURL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080/api/v1";
-export const api = axios.create({ baseURL, headers: { "Content-Type": "application/json" } });
+export const api = axios.create({
+  withCredentials: true,
+  baseURL, headers: { "Content-Type": "application/json" }
+});
 
 type RetriableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
 let refreshInFlight: Promise<string | null> | null = null;

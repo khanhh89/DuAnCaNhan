@@ -14,7 +14,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 function clearLocalAuth() {
   localStorage.removeItem("repairhub.accessToken");
-  localStorage.removeItem("repairhub.refreshToken");
+  localStorage.removeItem("repairhub.refreshToken"); // Dọn dẹp key cũ nếu còn sót
   localStorage.removeItem("repairhub.user");
 }
 
@@ -49,16 +49,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const login = useCallback(async (email: string, password: string): Promise<User> => {
     const result = await loginApi(email, password);
     localStorage.setItem("repairhub.accessToken", result.accessToken);
-    localStorage.setItem("repairhub.refreshToken", result.refreshToken);
     localStorage.setItem("repairhub.user", JSON.stringify(result.user));
     setUser(result.user);
     return result.user;
   }, []);
 
   const logout = useCallback(async (): Promise<void> => {
-    const refreshToken = localStorage.getItem("repairhub.refreshToken");
     try {
-      if (refreshToken) await logoutApi(refreshToken);
+      // Trình duyệt tự động gửi HttpOnly Cookie repairhub_refresh_token kèm request
+      await logoutApi();
     } finally {
       clearLocalAuth();
       sessionStorage.setItem("repairhub.logoutMessage", "Bạn đã đăng xuất khỏi hệ thống.");
