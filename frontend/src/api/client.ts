@@ -6,6 +6,13 @@ export const api = axios.create({ baseURL, headers: { "Content-Type": "applicati
 type RetriableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
 let refreshInFlight: Promise<string | null> | null = null;
 
+function clearSession() {
+  localStorage.removeItem("repairhub.accessToken");
+  localStorage.removeItem("repairhub.refreshToken");
+  localStorage.removeItem("repairhub.user");
+  window.dispatchEvent(new Event("repairhub:unauthorized"));
+}
+
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("repairhub.accessToken");
   if (token) config.headers.Authorization = `Bearer ${token}`;
@@ -22,7 +29,7 @@ api.interceptors.response.use(
 
     const refreshToken = localStorage.getItem("repairhub.refreshToken");
     if (!refreshToken) {
-      localStorage.removeItem("repairhub.accessToken");
+      clearSession();
       return Promise.reject(error);
     }
 
@@ -36,10 +43,7 @@ api.interceptors.response.use(
         return tokens.accessToken;
       })
       .catch(() => {
-        localStorage.removeItem("repairhub.accessToken");
-        localStorage.removeItem("repairhub.refreshToken");
-        localStorage.removeItem("repairhub.user");
-        window.dispatchEvent(new Event("repairhub:unauthorized"));
+        clearSession();
         return null;
       })
       .finally(() => {

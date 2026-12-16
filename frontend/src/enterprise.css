@@ -114,7 +114,7 @@ textarea:focus-visible {
   font-size: 15px;
 }
 
-.dashboard-preview {
+.workflow-preview {
   border-color: #e6ebf3;
   border-radius: 20px;
   box-shadow: 0 32px 80px rgb(23 45 84 / 13%);
@@ -486,6 +486,243 @@ textarea:focus-visible {
   box-shadow: 0 7px 17px rgb(23 36 59 / 8%);
 }
 
+.kanban-card {
+  width: 100%;
+  text-align: left;
+}
+
+.ticket-detail-card {
+  width: min(940px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 28px;
+  text-align: left;
+}
+
+.ticket-detail-heading {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-right: 28px;
+}
+
+.ticket-detail-heading h2 {
+  margin: 0;
+  color: #172033;
+}
+
+.ticket-detail-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+  text-align: left;
+}
+
+.ticket-action {
+  display: grid;
+  gap: 12px;
+  padding: 17px 0;
+  border-top: 1px solid #edf0f5;
+  text-align: left;
+}
+
+.ticket-action h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.ticket-action .form-grid {
+  margin: 0;
+}
+
+.ticket-action select,
+.ticket-action textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #e0e6ef;
+  border-radius: 9px;
+  background: #fff;
+  color: #26354d;
+  font: inherit;
+  font-size: 11px;
+}
+
+.ticket-action textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.ticket-detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f4f8;
+  color: #4b5870;
+  font-size: 11px;
+}
+
+.dashboard-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 15px;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.dashboard-filters label,
+.sla-form label,
+.warranty-update-form label,
+.warranty-claim-form label {
+  display: grid;
+  gap: 6px;
+  color: #45536b;
+  font-size: 11px;
+}
+
+.dashboard-filters input,
+.sla-form input,
+.sla-form select,
+.warranty-update-form input,
+.warranty-update-form select,
+.warranty-claim-form input {
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid #e0e6ef;
+  border-radius: 9px;
+  background: #fff;
+  color: #26354d;
+}
+
+.dashboard-status-panel,
+.dashboard-kpi-panel,
+.sla-panel {
+  min-width: 0;
+}
+
+.dashboard-range {
+  margin-top: 12px;
+}
+
+.sla-panel {
+  margin-top: 18px;
+}
+
+.sla-form {
+  align-items: end;
+  padding: 16px 0;
+}
+
+.sla-save {
+  align-self: end;
+}
+
+.sla-audit {
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+.sla-audit .panel-heading h3 {
+  margin: 0;
+}
+
+.warranty-results {
+  display: grid;
+  gap: 16px;
+  margin-top: 17px;
+}
+
+.warranty-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.warranty-card {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  color: #26354d;
+  text-align: left;
+}
+
+.warranty-card.selected {
+  border-color: #85a9f6;
+  box-shadow: 0 0 0 3px rgb(50 103 232 / 10%);
+}
+
+.warranty-card > span:last-child {
+  color: #64748b;
+  font-size: 10px;
+}
+
+.warranty-update-form,
+.warranty-claim-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+}
+
+.warranty-update-form h3,
+.warranty-claim-form h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.warranty-claims {
+  padding: 17px;
+}
+
+.warranty-claim {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.warranty-claim .panel-heading {
+  align-items: start;
+}
+
+.warranty-claim .panel-heading small {
+  display: block;
+  margin-top: 5px;
+  color: #64748b;
+}
+
+.warranty-claim > p {
+  color: #4b5870;
+  font-size: 11px;
+}
+
+.journey-ticket {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.inventory-form {
+  margin-bottom: 16px;
+}
+
+.inventory-stock-dialog {
+  text-align: left;
+}
+
+.inventory-stock-dialog h2 {
+  padding-right: 24px;
+}
+
 .board-toolbar {
   margin-bottom: 18px;
 }
@@ -530,6 +767,128 @@ tbody tr:hover {
 
 .portal-page {
   padding-top: 82px;
+}
+
+.result-device {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.6fr) minmax(0, 1.4fr);
+  justify-content: initial;
+  gap: 10px 18px;
+}
+
+.result-device strong {
+  overflow-wrap: anywhere;
+}
+
+.portal-result-section {
+  display: grid;
+  gap: 13px;
+  padding-top: 22px;
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.portal-result-section h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.portal-quote {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fbfcfe;
+}
+
+.portal-quote > div:first-child {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.portal-quote > div:first-child span {
+  color: #64748b;
+  font-size: 10px;
+}
+
+.portal-quote > strong {
+  color: #2563eb;
+}
+
+.portal-quote > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.portal-quote-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.portal-quote-actions label,
+.portal-review-form label {
+  display: grid;
+  flex: 1 1 190px;
+  gap: 6px;
+  color: #45536b;
+  font-size: 11px;
+}
+
+.portal-quote-actions input,
+.portal-review-form input,
+.portal-review-form select {
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid #e0e6ef;
+  border-radius: 9px;
+  background: #fff;
+  color: #26354d;
+  font: inherit;
+}
+
+.portal-evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.portal-evidence-grid a {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfcfe;
+}
+
+.portal-evidence-grid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #f1f5f9;
+}
+
+.portal-evidence-grid span {
+  display: block;
+  padding: 9px;
+  color: #64748b;
+  font-size: 10px;
+}
+
+.portal-review-form {
+  grid-template-columns: 1fr 1fr;
+}
+
+.portal-review-form h3,
+.portal-review-form button {
+  grid-column: 1 / -1;
 }
 
 .portal-heading h1 {
@@ -811,6 +1170,39 @@ tbody tr:hover {
 
   .lookup-card button {
     grid-column: 1 / -1;
+  }
+
+  .result-device {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
+  .portal-review-form {
+    grid-template-columns: 1fr;
+  }
+
+  .portal-review-form h3,
+  .portal-review-form button {
+    grid-column: auto;
+  }
+
+  .dashboard-filters {
+    align-items: stretch;
+  }
+
+  .dashboard-filters label,
+  .dashboard-filters button {
+    width: 100%;
+  }
+
+  .warranty-update-form,
+  .warranty-claim-form {
+    grid-template-columns: 1fr;
+  }
+
+  .warranty-update-form h3,
+  .warranty-claim-form h3 {
+    grid-column: auto;
   }
 }
 

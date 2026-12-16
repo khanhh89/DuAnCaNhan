@@ -10,7 +10,11 @@ RUN mvn -B -DskipTests package && cp target/*.jar app.jar
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN groupadd -r spring && useradd -r -g spring spring
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd -r spring \
+    && useradd -r -g spring spring
 COPY --from=build /app/app.jar app.jar
 COPY render-entrypoint.sh /app/render-entrypoint.sh
 RUN chmod +x /app/render-entrypoint.sh && chown -R spring:spring /app

@@ -1,18 +1,185 @@
-import { MoreHorizontal, Plus, Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Plus, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { listUsers } from "../../api/directory";
+import { listTickets } from "../../api/tickets";
+import type { TicketStatus, TicketView, UserProfile } from "../../api/types";
 import StatusBadge from "../../components/StatusBadge";
-import SlaCountdown from "../../components/SlaCountdown";
+import { useAuth } from "../../context/AuthContext";
+import TicketDetailPanel from "./TicketDetailPanel";
 
-const columns: { title: string; count: number; tickets: [string, string, string, string, number][] }[] = [
-  { title: "Tiếp nhận", count: 8, tickets: [["SRV-261211-0028", "iPhone 13 · Không nhận sạc", "Nguyễn Minh Anh", "RECEIVED", 165], ["SRV-261211-0025", "Dell XPS 13 · Màn hình nhấp nháy", "Trần Quỳnh Mai", "RECEIVED", 260]] },
-  { title: "Đang kiểm tra", count: 12, tickets: [["SRV-261211-0024", "iPhone 14 Pro · Lỗi Face ID", "Lê Hoàng Nam", "INSPECTING", 22], ["SRV-261211-0019", "MacBook Air M2 · Không lên nguồn", "Phạm Đức Long", "INSPECTING", 110]] },
-  { title: "Chờ xác nhận", count: 6, tickets: [["SRV-261210-0081", "Samsung S23 · Thay màn hình", "Đỗ Thu Hà", "WAITING_CONFIRMATION", -45]] },
-  { title: "Đang sửa", count: 15, tickets: [["SRV-261210-0074", "iPad Air 5 · Thay pin", "Nguyễn Minh Anh", "REPAIRING", 320], ["SRV-261210-0066", "Samsung S23 · Lỗi camera", "Vũ Quốc Bảo", "REPAIRING", 75]] },
+const ticketStatuses: Array<{ value: TicketStatus; label: string }> = [
+  { value: "RECEIVED", label: "Tiếp nhận" },
+  { value: "INSPECTING", label: "Đang kiểm tra" },
+  { value: "QUOTED", label: "Đã lập báo giá" },
+  { value: "WAITING_CONFIRMATION", label: "Chờ xác nhận" },
+  { value: "REPAIRING", label: "Đang sửa chữa" },
+  { value: "ON_HOLD", label: "Tạm dừng" },
+  { value: "QA_CHECKING", label: "Kiểm tra chất lượng" },
+  { value: "COMPLETED", label: "Hoàn tất" },
+  { value: "DELIVERED", label: "Đã bàn giao" },
+  { value: "CANCELLED", label: "Đã hủy" },
 ];
 
+const workflowColumns: Array<{ title: string; statuses: TicketStatus[] }> = [
+  { title: "Tiếp nhận", statuses: ["RECEIVED"] },
+  { title: "Kiểm tra & báo giá", statuses: ["INSPECTING", "QUOTED", "WAITING_CONFIRMATION"] },
+  { title: "Sửa chữa", statuses: ["REPAIRING", "ON_HOLD"] },
+  { title: "Kiểm tra chất lượng", statuses: ["QA_CHECKING"] },
+  { title: "Hoàn tất & bàn giao", statuses: ["COMPLETED", "DELIVERED"] },
+  { title: "Đã hủy", statuses: ["CANCELLED"] },
+];
+
+function messageOf(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
 export default function WorkflowKanbanPage() {
-  return <><div className="page-heading"><div><span className="eyebrow">NGHIỆP VỤ / WORKFLOW</span><h1>Phiếu sửa chữa</h1><p>Quản lý trạng thái và điều phối công việc giữa các kỹ thuật viên.</p></div><button className="button button-primary"><Plus size={16} /> Tạo phiếu mới</button></div>
-    <div className="board-toolbar"><div className="search-field"><Search size={16} /><input placeholder="Tìm mã phiếu, thiết bị, khách hàng..." /></div><select aria-label="Lọc chi nhánh"><option>Tất cả trạng thái</option><option>Đang xử lý</option><option>Quá hạn SLA</option></select><select aria-label="Lọc kỹ thuật viên"><option>Tất cả kỹ thuật viên</option><option>Nguyễn Minh Anh</option></select></div>
-    <div className="kanban-board">{columns.map((column) => <section className="kanban-column" key={column.title}><div className="kanban-column-title"><span>{column.title}</span><span className="column-count">{column.count}</span><button aria-label={`Tùy chọn ${column.title}`}><MoreHorizontal size={17} /></button></div>
-      {column.tickets.map(([code, details, owner, status, minutes]) => <article className="kanban-card" key={code}><div className="kanban-card-top"><b>{code}</b><button aria-label="Tùy chọn phiếu"><MoreHorizontal size={16} /></button></div><strong>{details}</strong><div className="kanban-card-meta"><StatusBadge status={status} /><SlaCountdown minutes={minutes} /></div><div className="ticket-owner"><span className="avatar mini">{owner.slice(0, 1)}</span>{owner}<span className="card-date">11/12</span></div></article>)}
-    </section>)}</div></>;
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [tickets, setTickets] = useState<TicketView[]>([]);
+  const [technicians, setTechnicians] = useState<UserProfile[]>([]);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<TicketStatus | "">("");
+  const [technicianId, setTechnicianId] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [technicianError, setTechnicianError] = useState("");
+  const [reloadId, setReloadId] = useState(0);
+  const [technicianReloadId, setTechnicianReloadId] = useState(0);
+  const [selectedTicketId, setSelectedTicketId] = useState("");
+
+  const refresh = useCallback(() => setReloadId((current) => current + 1), []);
+
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      setError("");
+      listTickets({
+        status: status || undefined,
+        q: query.trim() || undefined,
+      })
+        .then((result) => {
+          if (active) setTickets(result);
+        })
+        .catch((cause: unknown) => {
+          if (active) setError(messageOf(cause, "Không thể tải danh sách phiếu."));
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [query, status, reloadId]);
+
+  useEffect(() => {
+    if (!user || (user.role !== "ADMIN" && user.role !== "MANAGER")) {
+      setTechnicians([]);
+      setTechnicianError("");
+      return;
+    }
+    let active = true;
+    setTechnicianError("");
+    listUsers({ role: "TECHNICIAN" })
+      .then((result) => {
+        if (active) setTechnicians(result);
+      })
+      .catch((cause: unknown) => {
+        if (active) setTechnicianError(messageOf(cause, "Không thể tải danh sách kỹ thuật viên."));
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, technicianReloadId]);
+
+  const techniciansById = useMemo(
+    () => new Map(technicians.map((technician) => [technician.id, technician.fullName])),
+    [technicians],
+  );
+  const filteredTickets = useMemo(
+    () => tickets.filter((ticket) => !technicianId || ticket.technicianId === technicianId),
+    [tickets, technicianId],
+  );
+  const columns = useMemo(() => workflowColumns.map((column) => ({
+    ...column,
+    tickets: filteredTickets.filter((ticket) => column.statuses.includes(ticket.status)),
+  })), [filteredTickets]);
+
+  if (!user) return null;
+
+  return <>
+    <div className="page-heading">
+      <div>
+        <span className="eyebrow">NGHIỆP VỤ / WORKFLOW · F07–F10</span>
+        <h1>Phiếu sửa chữa</h1>
+        <p>Quản lý trạng thái, báo giá và điều phối công việc theo phạm vi được cấp quyền.</p>
+      </div>
+      {(user.role === "ADMIN" || user.role === "MANAGER" || user.role === "RECEPTIONIST") && (
+        <button className="button button-primary" type="button" onClick={() => navigate("/staff/tiep-nhan")}>
+          <Plus size={16} /> Tạo phiếu mới
+        </button>
+      )}
+    </div>
+    <div className="board-toolbar">
+      <div className="search-field">
+        <Search size={16} />
+        <input
+          aria-label="Tìm mã phiếu"
+          placeholder="Tìm theo mã phiếu..."
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </div>
+      <select aria-label="Lọc trạng thái" value={status} onChange={(event) => setStatus(event.target.value as TicketStatus | "")}>
+        <option value="">Tất cả trạng thái</option>
+        {ticketStatuses.map((item) => <option value={item.value} key={item.value}>{item.label}</option>)}
+      </select>
+      {(user.role === "ADMIN" || user.role === "MANAGER") && (
+        <select aria-label="Lọc kỹ thuật viên" value={technicianId} onChange={(event) => setTechnicianId(event.target.value)}>
+          <option value="">Tất cả kỹ thuật viên</option>
+          {technicians.map((technician) => <option value={technician.id} key={technician.id}>{technician.fullName}</option>)}
+        </select>
+      )}
+    </div>
+    {technicianError && <div className="form-error" role="alert">{technicianError} <button className="text-button" type="button" onClick={() => setTechnicianReloadId((current) => current + 1)}>Tải lại</button></div>}
+    {error && <div className="form-error" role="alert">{error} <button className="text-button" type="button" onClick={refresh}>Thử lại</button></div>}
+    {loading && <div className="inline-notice" role="status">Đang tải phiếu sửa chữa...</div>}
+    {!loading && !error && filteredTickets.length === 0 && (
+      <div className="inline-notice" role="status">Không có phiếu nào phù hợp bộ lọc.</div>
+    )}
+    {!loading && !error && filteredTickets.length > 0 && (
+      <div className="kanban-board">
+        {columns.map((column) => <section className="kanban-column" key={column.title}>
+          <div className="kanban-column-title">
+            <span>{column.title}</span><span className="column-count">{column.tickets.length}</span>
+          </div>
+          {column.tickets.map((ticket) => <button
+            className="kanban-card"
+            key={ticket.id}
+            type="button"
+            onClick={() => setSelectedTicketId(ticket.id)}
+          >
+            <span className="kanban-card-top"><b>{ticket.ticketCode}</b></span>
+            <strong>{ticket.issueDescription || "Chưa có mô tả sự cố."}</strong>
+            <span className="kanban-card-meta"><StatusBadge status={ticket.status} /></span>
+            <span className="ticket-owner">
+              {ticket.technicianId ? techniciansById.get(ticket.technicianId) ?? "Đã phân công" : "Chưa phân công"}
+              {ticket.slaDueAt && <time className="card-date">Hạn SLA: {new Date(ticket.slaDueAt).toLocaleDateString("vi-VN")}</time>}
+            </span>
+          </button>)}
+          {column.tickets.length === 0 && <div className="inline-notice" role="status">Chưa có phiếu.</div>}
+        </section>)}
+      </div>
+    )}
+    {selectedTicketId && <TicketDetailPanel
+      ticketId={selectedTicketId}
+      user={user}
+      onClose={() => setSelectedTicketId("")}
+      onChanged={refresh}
+    />}
+  </>;
 }

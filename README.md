@@ -1,48 +1,44 @@
 # RepairHub Enterprise
 
-RepairHub Enterprise is a monorepo starter for a multi-branch device repair and warranty service platform. It is designed around the requirements in [SRS_ServiceDesk_v1.0.docx.md](./SRS_ServiceDesk_v1.0.docx.md) and covers the F01-F20 workflow plus branch transfers, VietQR callbacks, device passports, OCR, and observability.
+RepairHub Enterprise is a multi-branch device repair and warranty service platform designed around [SRS_ServiceDesk_v1.0.docx.md](./SRS_ServiceDesk_v1.0.docx.md).
 
 ## Components
 
 - `backend/`: Java 21, Spring Boot, PostgreSQL, Redis, Flyway, JWT/RBAC, STOMP, MinIO, Prometheus metrics.
 - `ai-service/`: Python 3.11, FastAPI OCR endpoint for device serial/IMEI extraction.
 - `frontend/`: React, TypeScript, Vite, Tailwind, customer portal and staff workflows.
-- `infra/`: Docker Compose dependencies, Prometheus configuration, and k6 smoke scenario.
+- `infra/`: Docker Compose storage setup, Prometheus configuration, and k6 smoke scenario.
 
-## Local startup
+## Run the full stack with Docker Compose
 
-1. Copy `.env.example` to `.env` and replace the development credentials.
-2. Start local dependencies:
-
-   ```powershell
-   docker compose up -d
-   ```
-
-3. Start the backend from `backend/`:
+1. Copy `.env.example` to `.env`. Replace every placeholder with a unique local secret before starting. `BOOTSTRAP_ADMIN_PASSWORD` must contain at least 12 characters, including uppercase and lowercase letters, a digit, and a special character.
+2. Start the frontend, backend, PostgreSQL, Redis, and MinIO:
 
    ```powershell
-   .\mvnw.cmd spring-boot:run
+   docker compose up --build -d
    ```
 
-   The API defaults to `http://localhost:8080`; health and metrics are exposed at `/actuator/health` and `/actuator/prometheus`.
+   First startup applies Flyway migrations and creates the configured admin account if it does not already exist. The email defaults to `admin@repairhub.vn`; use the password configured in `.env`. Existing admin passwords are never reset by bootstrap. Startup fails if the bootstrap email belongs to a non-admin or deleted account.
 
-4. Start the AI API from `ai-service/`:
+3. Open the app and service endpoints:
+
+   - Web app: `http://localhost:5173`
+   - API: `http://localhost:8080/api/v1` (health: `http://localhost:8080/actuator/health`)
+   - MinIO console: `http://localhost:9001`
+   - Prometheus: `http://localhost:9090`
+   - Grafana: `http://localhost:3000`
+
+Fresh installations start without sample customers, tickets, inventory, or SLA policies. Create operational data through the application. Bootstrap creates a `Main Branch` only when there is no active branch. Existing volume data is intentionally preserved; bootstrap does not erase records from earlier runs. When reusing existing volumes, retain their original database and storage credentials—changing `.env` values does not rotate credentials stored by those services.
+
+Evidence uploads use browser-facing presigned MinIO URLs. Keep `MINIO_PUBLIC_ENDPOINT` reachable from the user's browser, and set `APP_BASE_URL` and `CORS_ALLOWED_ORIGINS` to the frontend origin. If you change published ports, update those values and `VITE_API_BASE_URL`, then rebuild the frontend.
+
+The OCR service is optional and can be started with the `ai` profile:
 
    ```powershell
-   python -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
-   uvicorn main:app --reload --host 0.0.0.0 --port 8000
+   docker compose --profile ai up --build -d
    ```
 
-5. Start the web app from `frontend/`:
-
-   ```powershell
-   npm install
-   npm run dev
-   ```
-
-MinIO console: `http://localhost:9001`; Prometheus: `http://localhost:9090`; Grafana: `http://localhost:3000`. Development-only demo accounts and sample records are seeded by the backend on first startup; change all seeded credentials before deploying anywhere outside a local environment.
+View service logs with `docker compose logs -f backend frontend`. Stop the stack with `docker compose down`; named volumes retain PostgreSQL, Redis, MinIO, Prometheus, and Grafana data. Do not use `docker compose down -v` unless you intentionally want to permanently delete that data.
 
 ## Security and deployment notes
 
@@ -67,9 +63,9 @@ Repo đã có sẵn `render.yaml` ở thư mục gốc và `backend/Dockerfile` 
 
 1. Push repo lên GitHub, vào Render Dashboard → **New → Blueprint** → chọn repo. Render đọc `render.yaml` và tạo 3 tài nguyên trong vùng `singapore`: web service `repairhub-backend` (Docker, plan free), Postgres `repairhub-db` (free, PG 17), Key Value `repairhub-redis` (free, chỉ kết nối nội bộ).
 2. Khi tạo Blueprint, Render hỏi giá trị các biến `sync: false` — hãy điền:
-   - `BOOTSTRAP_ADMIN_PASSWORD`: mật khẩu admin khởi tạo lần đầu (tối thiểu 8 ký tự gồm chữ hoa, chữ thường và số; ví dụ dev `Admin@123` — **đổi ngay sau lần đăng nhập đầu**). Email admin mặc định là `admin@repairhub.vn` (đặt sẵn trong Blueprint, sửa được trong Dashboard).
+   - `BOOTSTRAP_ADMIN_PASSWORD`: mật khẩu admin khởi tạo lần đầu (ít nhất 12 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt). Không dùng mật khẩu ví dụ hoặc chia sẻ secret này. Email mặc định là `admin@repairhub.vn` (đặt sẵn trong Blueprint, sửa được trong Dashboard).
    - `CORS_ALLOWED_ORIGINS`: domain frontend thật, ví dụ `https://repairhub-frontend.onrender.com`.
-   - `MINIO_ENDPOINT` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY`: thông tin S3/MinIO bên ngoài. Render không có MinIO sẵn; nếu chưa có, điền endpoint giả như `https://minio.example.com` — backend vẫn khởi động, chỉ tính năng tải bằng chứng lỗi cho tới khi cấu hình đúng.
+   - `MINIO_ENDPOINT` / `MINIO_PUBLIC_ENDPOINT` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY`: thông tin S3/MinIO bên ngoài. `MINIO_PUBLIC_ENDPOINT` phải truy cập được từ trình duyệt để upload/tải bằng chứng; không dùng endpoint giả.
    Các secret `JWT_SECRET`, `DATA_ENCRYPTION_KEY`, `PAYMENT_WEBHOOK_SECRET` được Render tự sinh (`generateValue: true`); thông tin DB/Redis được lấy tự động từ Postgres/Key Value đã tạo.
 3. Sau khi deploy xong, API ở `https://repairhub-backend.onrender.com/api/v1`, kiểm tra khỏe bằng `https://repairhub-backend.onrender.com/actuator/health`. Đăng nhập admin bằng email/số điện thoại đã đặt ở bước 2 (`BOOTSTRAP_ADMIN_*` chỉ tạo tài khoản khi DB chưa có user đó — xem `DataInitializer`).
 4. Nhớ trỏ frontend về backend mới: đặt `VITE_API_BASE_URL=https://repairhub-backend.onrender.com/api/v1` cho frontend.

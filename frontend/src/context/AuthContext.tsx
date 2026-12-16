@@ -1,7 +1,8 @@
 import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useState } from "react";
-import { api } from "../api/client";
+import { login as loginApi, logout as logoutApi } from "../api/auth";
+import type { UserProfile } from "../api/types";
 
-export type User = { id: string; fullName: string; email: string; role: string; branchId?: string };
+export type User = UserProfile;
 type AuthContextValue = {
   user: User | null;
   login: (email: string, password: string) => Promise<void>;
@@ -34,11 +35,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   async function login(email: string, password: string) {
-    const response = await api.post<{ data: { accessToken: string; refreshToken: string; user: User } }>("/auth/login", {
-      email,
-      password,
-    });
-    const result = response.data.data;
+    const result = await loginApi(email, password);
     localStorage.setItem("repairhub.accessToken", result.accessToken);
     localStorage.setItem("repairhub.refreshToken", result.refreshToken);
     localStorage.setItem("repairhub.user", JSON.stringify(result.user));
@@ -48,7 +45,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   async function logout() {
     const refreshToken = localStorage.getItem("repairhub.refreshToken");
     try {
-      if (refreshToken) await api.post("/auth/logout", { refreshToken });
+      if (refreshToken) await logoutApi(refreshToken);
     } finally {
       localStorage.removeItem("repairhub.accessToken");
       localStorage.removeItem("repairhub.refreshToken");

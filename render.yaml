@@ -64,7 +64,7 @@ services:
         generateValue: true
       - key: PAYMENT_WEBHOOK_SECRET
         generateValue: true
-      # --- Tài khoản quản trị khởi tạo lần đầu (DataInitializer) ---
+      # --- Tài khoản quản trị khởi tạo lần đầu; password must meet the 12-character complexity policy ---
       - key: BOOTSTRAP_ADMIN_EMAIL
         value: admin@repairhub.vn
       - key: BOOTSTRAP_ADMIN_PASSWORD
@@ -77,6 +77,8 @@ services:
       #     Nếu chưa có, điền endpoint giả như https://minio.example.com — API vẫn khởi động,
       #     chỉ tính năng tải ảnh bằng chứng mới lỗi cho tới khi cấu hình đúng. ---
       - key: MINIO_ENDPOINT
+        sync: false
+      - key: MINIO_PUBLIC_ENDPOINT
         sync: false
       - key: MINIO_ACCESS_KEY
         sync: false

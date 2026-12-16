@@ -1,1 +1,8 @@
-package com.repairhub.backend.common; import com.repairhub.backend.common.TicketPriority; import jakarta.validation.constraints.Min;import jakarta.validation.constraints.NotNull; public record SlaPolicyInput(java.util.UUID branchId,@NotNull TicketPriority priority,@Min(1) int targetMinutes){}
+package com.repairhub.backend.common;
+
+import com.repairhub.backend.common.TicketPriority;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+
+public record SlaPolicyInput(java.util.UUID branchId, @NotNull TicketPriority priority, @Min(1) int targetMinutes) {
+}

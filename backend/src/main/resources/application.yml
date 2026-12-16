@@ -37,6 +37,7 @@ app:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
   minio:
     endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    public-endpoint: ${MINIO_PUBLIC_ENDPOINT:${MINIO_ENDPOINT:http://localhost:9000}}
     access-key: ${MINIO_ACCESS_KEY:minioadmin}
     secret-key: ${MINIO_SECRET_KEY:minioadmin}
     bucket: ${MINIO_BUCKET:repairhub-evidence}
@@ -44,7 +45,7 @@ app:
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET:change-me}
   data-encryption-key: ${DATA_ENCRYPTION_KEY:change-this-encryption-key-in-production}
   bootstrap:
-    admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    admin-email: ${BOOTSTRAP_ADMIN_EMAIL:admin@repairhub.vn}
     admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
   monitoring:
     interval-ms: ${MONITORING_INTERVAL_MS:60000}
@@ -56,4 +57,4 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus

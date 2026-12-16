@@ -1,1 +1,4 @@
-package com.repairhub.backend.common; public record BranchInput(String name,String code,String address,String phone){}
+package com.repairhub.backend.common;
+
+public record BranchInput(String name, String code, String address, String phone) {
+}

@@ -9,6 +9,7 @@ const LoginPage = lazy(() => import("./pages/public/LoginPage"));
 const CustomerPortalPage = lazy(() => import("./pages/public/CustomerPortalPage"));
 const DashboardPage = lazy(() => import("./pages/staff/DashboardPage"));
 const IntakePage = lazy(() => import("./pages/staff/IntakePage"));
+const CustomerDirectoryPage = lazy(() => import("./pages/staff/CustomerDirectoryPage"));
 const WorkflowKanbanPage = lazy(() => import("./pages/staff/WorkflowKanbanPage"));
 const InventoryTransferPage = lazy(() => import("./pages/staff/InventoryTransferPage"));
 const WarrantyJourneyPage = lazy(() => import("./pages/staff/WarrantyJourneyPage"));
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/staff" element={<ProtectedStaff />}>
           <Route index element={<DashboardPage />} />
           <Route path="tiep-nhan" element={<IntakePage />} />
+          <Route path="khach-hang" element={<CustomerDirectoryPage />} />
           <Route path="workflow" element={<WorkflowKanbanPage />} />
           <Route path="kho-dieu-chuyen" element={<InventoryTransferPage />} />
           <Route path="hanh-trinh-bao-hanh" element={<WarrantyJourneyPage />} />
