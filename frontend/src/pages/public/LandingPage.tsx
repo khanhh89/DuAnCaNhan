@@ -11,7 +11,6 @@ import {
   Package,
   Phone,
   Search,
-  ShieldCheck,
   Smartphone,
   Ticket,
   UserCheck,
