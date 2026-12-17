@@ -10,13 +10,15 @@ const LoginPage = lazy(() => import("./pages/public/LoginPage"));
 const CustomerPortalPage = lazy(() => import("./pages/public/CustomerPortalPage"));
 
 const DashboardPage = lazy(() => import("./pages/staff/DashboardPage"));
+const BranchManagementPage = lazy(() => import("./pages/staff/BranchManagementPage"));
 const IntakePage = lazy(() => import("./pages/staff/IntakePage"));
 const CustomerDirectoryPage = lazy(() => import("./pages/staff/CustomerDirectoryPage"));
 const WorkflowKanbanPage = lazy(() => import("./pages/staff/WorkflowKanbanPage"));
 const InventoryTransferPage = lazy(() => import("./pages/staff/InventoryTransferPage"));
 const WarrantyJourneyPage = lazy(() => import("./pages/staff/WarrantyJourneyPage"));
+const FinanceReconciliationPage = lazy(() => import("./pages/staff/FinanceReconciliationPage"));
 const AdminRbacPage = lazy(() => import("./pages/staff/AdminRbacPage"));
-
+const SystemSettingsPage = lazy(() => import("./pages/staff/SystemSettingsPage"));
 type Role = UserProfile["role"];
 
 function ProtectedStaff() {
@@ -63,9 +65,12 @@ export default function AppRoutes() {
           {/* Hành trình bảo hành: Tất cả nhân viên nội bộ */}
           <Route path="hanh-trinh-bao-hanh" element={<WarrantyJourneyPage />} />
 
-          {/* Phân quyền & Quản trị hệ thống: Quản lý (xem) & Admin */}
+          {/* Quản lý chi nhánh, tài chính, phân quyền & quản trị: Quản lý & Admin */}
           <Route element={<RequireRoles allowedRoles={["ADMIN", "MANAGER"]} />}>
+            <Route path="chi-nhanh" element={<BranchManagementPage />} />
+            <Route path="tai-chinh" element={<FinanceReconciliationPage />} />
             <Route path="phan-quyen" element={<AdminRbacPage />} />
+            <Route path="cai-dat" element={<SystemSettingsPage />} />
           </Route>
         </Route>
 
