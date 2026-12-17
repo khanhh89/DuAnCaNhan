@@ -250,7 +250,7 @@ export default function LandingPage() {
 
   const [priceCategory, setPriceCategory] = useState<DeviceCategory>("SMARTPHONE");
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
-
+  
   function scrollToSection(id: string) {
     const el = document.getElementById(id);
     if (el) {
@@ -311,11 +311,10 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-[#146c60] selection:text-white">
+    <div className="min-h-screen w-full bg-white text-slate-900 font-sans selection:bg-[#146c60] selection:text-white">
       {/* ==================== TOP NAVBAR ==================== */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[74px] flex items-center justify-between gap-4">
-          {/* Brand Logo */}
+      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-[74px] flex items-center justify-between gap-4">
           <Link
             to="/"
             onClick={() => setActiveNav("home")}
@@ -337,7 +336,6 @@ export default function LandingPage() {
             </div>
           </Link>
 
-          {/* Navigation Links - Không viền ngoài, không màu nền, hiệu ứng trượt active */}
           <nav className="hidden lg:flex items-center gap-1" aria-label="Điều hướng chính">
             <button
               type="button"
@@ -355,10 +353,11 @@ export default function LandingPage() {
                 />
               )}
               <span
-                className={`relative z-10 inline-flex items-center gap-1.5 ${activeNav === "home"
-                  ? "font-bold text-[#146c60]"
-                  : "text-slate-600 hover:text-[#146c60]"
-                  }`}
+                className={`relative z-10 inline-flex items-center gap-1.5 ${
+                  activeNav === "home"
+                    ? "font-bold text-[#146c60]"
+                    : "text-slate-600 hover:text-[#146c60]"
+                }`}
               >
                 {activeNav === "home" && (
                   <span className="w-1.5 h-1.5 rounded-full bg-[#146c60]" />
@@ -380,10 +379,11 @@ export default function LandingPage() {
                 />
               )}
               <span
-                className={`relative z-10 ${activeNav === "lookup"
-                  ? "font-bold text-[#146c60]"
-                  : "text-slate-600 hover:text-[#146c60]"
-                  }`}
+                className={`relative z-10 ${
+                  activeNav === "lookup"
+                    ? "font-bold text-[#146c60]"
+                    : "text-slate-600 hover:text-[#146c60]"
+                }`}
               >
                 Tra cứu tiến độ
               </span>
@@ -405,7 +405,18 @@ export default function LandingPage() {
                   className="absolute inset-0 rounded-full border-[1.5px] border-[#146c60]"
                 />
               )}
-
+              <span
+                className={`relative z-10 inline-flex items-center gap-1.5 ${
+                  activeNav === "warranty"
+                    ? "font-bold text-[#146c60]"
+                    : "text-slate-600 hover:text-[#146c60]"
+                }`}
+              >
+                {activeNav === "warranty" && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#146c60]" />
+                )}
+                Kiểm tra bảo hành
+              </span>
             </button>
 
             <button
@@ -424,10 +435,11 @@ export default function LandingPage() {
                 />
               )}
               <span
-                className={`relative z-10 ${activeNav === "pricing"
-                  ? "font-bold text-[#146c60]"
-                  : "text-slate-600 hover:text-[#146c60]"
-                  }`}
+                className={`relative z-10 ${
+                  activeNav === "pricing"
+                    ? "font-bold text-[#146c60]"
+                    : "text-slate-600 hover:text-[#146c60]"
+                }`}
               >
                 Bảng giá dịch vụ
               </span>
@@ -449,17 +461,17 @@ export default function LandingPage() {
                 />
               )}
               <span
-                className={`relative z-10 ${activeNav === "branches"
-                  ? "font-bold text-[#146c60]"
-                  : "text-slate-600 hover:text-[#146c60]"
-                  }`}
+                className={`relative z-10 ${
+                  activeNav === "branches"
+                    ? "font-bold text-[#146c60]"
+                    : "text-slate-600 hover:text-[#146c60]"
+                }`}
               >
                 Hệ thống chi nhánh
               </span>
             </button>
           </nav>
 
-          {/* Right Actions */}
           <div className="flex items-center gap-3 shrink-0">
             <Link
               to="/login"
@@ -480,17 +492,17 @@ export default function LandingPage() {
       </header>
 
       {/* ==================== HERO SECTION (2 COLUMNS) ==================== */}
-      <section className="pt-8 pb-7 sm:pt-11 sm:pb-9 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <section className="w-full pt-7 pb-8 sm:pt-9 sm:pb-10 bg-white">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 xl:gap-8 items-start">
             {/* LEFT COLUMN (6 cols) */}
             <motion.div
               variants={staggerContainer}
               initial="hidden"
               animate="visible"
-              className="lg:col-span-6 space-y-6"
+              className="lg:col-span-6 space-y-5"
             >
-              <motion.div variants={fadeUpVariants} className="space-y-4">
+              <motion.div variants={fadeUpVariants} className="space-y-3.5">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-teal-300 text-[#146c60] text-xs font-bold">
                   <Sparkles size={14} className="text-[#c84b11] shrink-0" />
                   <span>Chuẩn hóa quy trình sửa chữa thiết bị công nghệ</span>
@@ -521,7 +533,6 @@ export default function LandingPage() {
               >
                 <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#146c60] via-[#0d9488] to-[#c84b11]" />
 
-                {/* Segmented Tabs */}
                 <div className="grid grid-cols-2 p-1 rounded-xl bg-white border border-slate-300 mb-5">
                   <button
                     type="button"
@@ -536,8 +547,9 @@ export default function LandingPage() {
                       />
                     )}
                     <span
-                      className={`relative z-10 ${lookupMode === "TICKET" ? "text-white" : "text-slate-700"
-                        }`}
+                      className={`relative z-10 ${
+                        lookupMode === "TICKET" ? "text-white" : "text-slate-700"
+                      }`}
                     >
                       Tra cứu Phiếu sửa chữa
                     </span>
@@ -556,15 +568,15 @@ export default function LandingPage() {
                       />
                     )}
                     <span
-                      className={`relative z-10 ${lookupMode === "WARRANTY" ? "text-white" : "text-slate-700"
-                        }`}
+                      className={`relative z-10 ${
+                        lookupMode === "WARRANTY" ? "text-white" : "text-slate-700"
+                      }`}
                     >
                       Kiểm tra Bảo hành / QR Hộ chiếu
                     </span>
                   </button>
                 </div>
 
-                {/* Form Fields */}
                 <form onSubmit={handleHeroLookup} noValidate className="space-y-4">
                   <AnimatePresence mode="wait">
                     {lookupMode === "TICKET" ? (
@@ -626,7 +638,6 @@ export default function LandingPage() {
                     )}
                   </AnimatePresence>
 
-                  {/* Action Buttons */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <motion.button
                       whileTap={{ scale: 0.98 }}
@@ -749,7 +760,6 @@ export default function LandingPage() {
                 })}
               </div>
 
-              {/* Bottom Commitment Strip */}
               <div className="mt-4 px-3.5 py-2.5 rounded-xl bg-white border border-orange-300 flex items-center gap-2 text-[11.5px] font-medium text-slate-800">
                 <Award size={16} className="text-[#c84b11] shrink-0" />
                 <span>
@@ -763,9 +773,9 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ==================== 3-COLUMN UTILITY ROW (BOOKING / PRICING / BRANCHES) ==================== */}
-      <section id="he-thong-chi-nhanh" className="pb-14 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      {/* ==================== 3-COLUMN UTILITY ROW ==================== */}
+      <section id="he-thong-chi-nhanh" className="w-full pb-14 bg-white">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* CARD 1: ĐẶT LỊCH SỬA CHỮA NHANH */}
             <motion.div
@@ -909,7 +919,6 @@ export default function LandingPage() {
                 </div>
 
                 <div className="grid grid-cols-12 gap-3 items-center">
-                  {/* Addresses */}
                   <div className="col-span-7 space-y-3 text-xs leading-relaxed">
                     <div className="flex items-start gap-2">
                       <MapPin size={15} className="text-[#146c60] shrink-0 mt-0.5" />
@@ -938,7 +947,6 @@ export default function LandingPage() {
                     </div>
                   </div>
 
-                  {/* Stylized Vector Map Preview */}
                   <div className="col-span-5 h-32 rounded-xl bg-gradient-to-br from-teal-100/70 via-emerald-50 to-sky-100/70 border border-teal-200 relative overflow-hidden p-2.5 flex flex-col justify-between">
                     <div
                       className="absolute inset-0 opacity-35"
@@ -978,8 +986,8 @@ export default function LandingPage() {
       </section>
 
       {/* ==================== BẢNG GIÁ CHI TIẾT THEO DÒNG THIẾT BỊ ==================== */}
-      <section id="bang-gia-chi-tiet" className="py-16 bg-white border-t border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <section id="bang-gia-chi-tiet" className="w-full py-16 bg-white border-t border-slate-200">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
             <div>
               <span className="inline-block text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md bg-teal-50 text-[#146c60] border border-teal-200">
@@ -993,7 +1001,6 @@ export default function LandingPage() {
               </p>
             </div>
 
-            {/* Category Switcher */}
             <div className="inline-flex p-1.5 rounded-xl bg-white border-[1.5px] border-slate-300 self-start">
               {(
                 [
@@ -1019,12 +1026,14 @@ export default function LandingPage() {
                     )}
                     <Icon
                       size={15}
-                      className={`relative z-10 ${priceCategory === tab.id ? "text-white" : "text-slate-600"
-                        }`}
+                      className={`relative z-10 ${
+                        priceCategory === tab.id ? "text-white" : "text-slate-600"
+                      }`}
                     />
                     <span
-                      className={`relative z-10 ${priceCategory === tab.id ? "text-white" : "text-slate-700"
-                        }`}
+                      className={`relative z-10 ${
+                        priceCategory === tab.id ? "text-white" : "text-slate-700"
+                      }`}
                     >
                       {tab.label}
                     </span>
@@ -1099,8 +1108,8 @@ export default function LandingPage() {
       </section>
 
       {/* ==================== ĐẶC QUYỀN KHÁCH HÀNG ENTERPRISE ==================== */}
-      <section className="py-16 bg-white border-t border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <section className="w-full py-16 bg-white border-t border-slate-200">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-white text-[#c84b11] border border-orange-300">
               TIÊU CHUẨN ENTERPRISE
@@ -1138,8 +1147,8 @@ export default function LandingPage() {
       </section>
 
       {/* ==================== CÂU HỎI THƯỜNG GẶP (ACCORDION) ==================== */}
-      <section className="py-16 bg-white border-t border-slate-200">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6">
+      <section className="w-full py-16 bg-white border-t border-slate-200">
+        <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-8">
             <span className="inline-block text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md bg-white text-[#146c60] border border-teal-300">
               GIẢI ĐÁP NHANH
@@ -1155,10 +1164,11 @@ export default function LandingPage() {
               return (
                 <div
                   key={faq.q}
-                  className={`rounded-2xl border-[1.5px] transition-colors overflow-hidden bg-white ${isOpen
-                    ? "border-[#146c60] shadow-xs"
-                    : "border-slate-300 hover:border-slate-400"
-                    }`}
+                  className={`rounded-2xl border-[1.5px] transition-colors overflow-hidden bg-white ${
+                    isOpen
+                      ? "border-[#146c60] shadow-xs"
+                      : "border-slate-300 hover:border-slate-400"
+                  }`}
                 >
                   <button
                     type="button"
@@ -1168,8 +1178,9 @@ export default function LandingPage() {
                     <span>{faq.q}</span>
                     <ChevronDown
                       size={18}
-                      className={`shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180 text-[#146c60]" : "text-slate-400"
-                        }`}
+                      className={`shrink-0 transition-transform duration-200 ${
+                        isOpen ? "rotate-180 text-[#146c60]" : "text-slate-400"
+                      }`}
                     />
                   </button>
 
@@ -1196,8 +1207,8 @@ export default function LandingPage() {
       </section>
 
       {/* ==================== FOOTER ==================== */}
-      <footer className="rh-footer-dark text-slate-300 pt-12 pb-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <footer className="w-full rh-footer-dark text-slate-300 pt-12 pb-8">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-white/10">
             <div className="md:col-span-2 space-y-3">
               <div className="flex items-center gap-3">

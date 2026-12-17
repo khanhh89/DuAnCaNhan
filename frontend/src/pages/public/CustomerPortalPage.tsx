@@ -113,31 +113,31 @@ function normalizeLookupPayload(raw: Record<string, unknown>, fallbackType: "TIC
     quoteStatus: raw.quoteStatus as LookupRecord["quoteStatus"],
     quoteItems: Array.isArray(raw.quoteItems)
       ? raw.quoteItems.map((item: Record<string, unknown>, idx) => ({
-        id: String(item.id ?? `item-${idx}`),
-        partName: String(item.partName ?? ""),
-        partCode: String(item.partCode ?? ""),
-        warranty: String(item.warranty ?? "06 tháng"),
-        price: Number(item.price ?? 0),
-        selected: item.selected !== undefined ? Boolean(item.selected) : true,
-      }))
+          id: String(item.id ?? `item-${idx}`),
+          partName: String(item.partName ?? ""),
+          partCode: String(item.partCode ?? ""),
+          warranty: String(item.warranty ?? "06 tháng"),
+          price: Number(item.price ?? 0),
+          selected: item.selected !== undefined ? Boolean(item.selected) : true,
+        }))
       : undefined,
     warrantyValidUntil: raw.warrantyValidUntil ? String(raw.warrantyValidUntil) : undefined,
     warrantyHistory: Array.isArray(raw.warrantyHistory)
       ? raw.warrantyHistory.map((h: Record<string, unknown>) => ({
-        date: String(h.date ?? ""),
-        ticketCode: String(h.ticketCode ?? ""),
-        service: String(h.service ?? ""),
-        branch: String(h.branch ?? ""),
-        warrantyPeriod: String(h.warrantyPeriod ?? ""),
-      }))
+          date: String(h.date ?? ""),
+          ticketCode: String(h.ticketCode ?? ""),
+          service: String(h.service ?? ""),
+          branch: String(h.branch ?? ""),
+          warrantyPeriod: String(h.warrantyPeriod ?? ""),
+        }))
       : undefined,
     timeline: Array.isArray(raw.timeline)
       ? raw.timeline.map((t: Record<string, unknown>, idx) => ({
-        stage: (Number(t.stage ?? idx + 1) as TicketStage),
-        title: String(t.title ?? ""),
-        time: String(t.time ?? ""),
-        note: String(t.note ?? ""),
-      }))
+          stage: Number(t.stage ?? idx + 1) as TicketStage,
+          title: String(t.title ?? ""),
+          time: String(t.time ?? ""),
+          note: String(t.note ?? ""),
+        }))
       : [],
     liveCameraUrl: raw.liveCameraUrl ? String(raw.liveCameraUrl) : undefined,
   };
@@ -149,9 +149,10 @@ export default function LookupPage() {
 
   const initialCode = searchParams.get("code") || "";
   const initialPhone = searchParams.get("phone") || "";
+  const initialMode = searchParams.get("mode")?.toUpperCase();
 
   const [mode, setMode] = useState<"TICKET" | "WARRANTY">(
-    initialCode && !initialPhone ? "WARRANTY" : "TICKET",
+    initialMode === "WARRANTY" || (initialCode && !initialPhone) ? "WARRANTY" : "TICKET",
   );
   const [codeInput, setCodeInput] = useState(initialCode);
   const [phoneInput, setPhoneInput] = useState(initialPhone);
@@ -161,6 +162,19 @@ export default function LookupPage() {
   const [isSubmittingQuote, setIsSubmittingQuote] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showLiveCam, setShowLiveCam] = useState(false);
+
+  const switchLookupMode = useCallback(
+    (nextMode: "TICKET" | "WARRANTY") => {
+      setMode(nextMode);
+      setCodeInput("");
+      setPhoneInput("");
+      setRecord(null);
+      setErrorMessage(null);
+      setSearchParams(nextMode === "WARRANTY" ? { mode: "warranty" } : {});
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [setSearchParams],
+  );
 
   const fetchLookupFromApi = useCallback(
     async (
@@ -179,8 +193,8 @@ export default function LookupPage() {
         const endpoint =
           targetMode === "TICKET"
             ? `${API_BASE_URL}/public/tickets/lookup?code=${encodeURIComponent(
-              cleanCode,
-            )}&phoneLast4=${encodeURIComponent(targetPhone.trim())}`
+                cleanCode,
+              )}&phoneLast4=${encodeURIComponent(targetPhone.trim())}`
             : `${API_BASE_URL}/public/warranties/lookup?code=${encodeURIComponent(cleanCode)}`;
 
         const response = await fetch(endpoint, {
@@ -219,19 +233,6 @@ export default function LookupPage() {
       }
     },
     [],
-  );
-
-  const switchLookupMode = useCallback(
-    (nextMode: "TICKET" | "WARRANTY") => {
-      setMode(nextMode);
-      setCodeInput("");
-      setPhoneInput("");
-      setRecord(null);
-      setErrorMessage(null);
-      setSearchParams(nextMode === "WARRANTY" ? { mode: "warranty" } : {});
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    },
-    [setSearchParams],
   );
 
   useEffect(() => {
@@ -274,7 +275,7 @@ export default function LookupPage() {
     if (mode === "TICKET") {
       setSearchParams({ code: cleanCode, phone: cleanPhone });
     } else {
-      setSearchParams({ code: cleanCode });
+      setSearchParams({ mode: "warranty", code: cleanCode });
     }
   }
 
@@ -353,10 +354,10 @@ export default function LookupPage() {
     record?.quoteItems?.reduce((sum, item) => (item.selected ? sum + item.price : sum), 0) ?? 0;
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-[#146c60] selection:text-white">
+    <div className="min-h-screen w-full bg-white text-slate-900 font-sans selection:bg-[#146c60] selection:text-white">
       {/* ==================== TOP NAVBAR ==================== */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[74px] flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-[74px] flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-3 shrink-0 group">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#146c60] to-[#0d9488] text-white flex items-center justify-center shadow-md shadow-teal-800/25">
               <Wrench size={20} />
@@ -382,16 +383,28 @@ export default function LookupPage() {
             <button
               type="button"
               onClick={() => switchLookupMode("TICKET")}
-              className={`px-3.5 py-1.5 rounded-full text-[13.5px] transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${mode === "TICKET"
+              className={`px-3.5 py-1.5 rounded-full text-[13.5px] transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
+                mode === "TICKET"
                   ? "font-bold text-[#146c60] border-[1.5px] border-[#146c60]"
                   : "font-semibold text-slate-600 hover:text-[#146c60]"
-                }`}
+              }`}
             >
               {mode === "TICKET" && <span className="w-1.5 h-1.5 rounded-full bg-[#146c60]" />}
               Tra cứu tiến độ
             </button>
 
-            
+            <button
+              type="button"
+              onClick={() => switchLookupMode("WARRANTY")}
+              className={`px-3.5 py-1.5 rounded-full text-[13.5px] transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
+                mode === "WARRANTY"
+                  ? "font-bold text-[#146c60] border-[1.5px] border-[#146c60]"
+                  : "font-semibold text-slate-600 hover:text-[#146c60]"
+              }`}
+            >
+              {mode === "WARRANTY" && <span className="w-1.5 h-1.5 rounded-full bg-[#146c60]" />}
+              Kiểm tra bảo hành
+            </button>
 
             <Link
               to="/#bang-gia-chi-tiet"
@@ -428,8 +441,8 @@ export default function LookupPage() {
       </header>
 
       {/* ==================== SEARCH BAR HEADER ==================== */}
-      <section className="pt-7 pb-6 bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <section className="w-full pt-7 pb-6 bg-white border-b border-slate-200">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-5">
             <Link
               to="/"
@@ -456,21 +469,23 @@ export default function LookupPage() {
                 <div className="grid grid-cols-2 p-1 rounded-xl bg-white border border-slate-300 h-11">
                   <button
                     type="button"
-                    onClick={() => setMode("TICKET")}
-                    className={`rounded-lg text-xs font-bold transition-colors cursor-pointer ${mode === "TICKET"
+                    onClick={() => switchLookupMode("TICKET")}
+                    className={`rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      mode === "TICKET"
                         ? "bg-[#146c60] text-white"
                         : "text-slate-600 hover:text-slate-900"
-                      }`}
+                    }`}
                   >
                     Phiếu sửa chữa
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMode("WARRANTY")}
-                    className={`rounded-lg text-xs font-bold transition-colors cursor-pointer ${mode === "WARRANTY"
+                    onClick={() => switchLookupMode("WARRANTY")}
+                    className={`rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      mode === "WARRANTY"
                         ? "bg-[#146c60] text-white"
                         : "text-slate-600 hover:text-slate-900"
-                      }`}
+                    }`}
                   >
                     Bảo hành / QR
                   </button>
@@ -493,7 +508,9 @@ export default function LookupPage() {
                     value={codeInput}
                     onChange={(e) => setCodeInput(e.target.value)}
                     placeholder={
-                      mode === "TICKET" ? "Nhập mã phiếu trên biên nhận..." : "Nhập IMEI / Serial / Mã QR..."
+                      mode === "TICKET"
+                        ? "Nhập mã phiếu trên biên nhận..."
+                        : "Nhập IMEI / Serial / Mã QR..."
                     }
                     className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:border-[#146c60] focus:ring-3 focus:ring-[#146c60]/15 outline-none"
                   />
@@ -542,8 +559,8 @@ export default function LookupPage() {
       </section>
 
       {/* ==================== MAIN RESULT CONTENT ==================== */}
-      <main className="py-8 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <main className="w-full py-8 bg-white">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           {isLoading ? (
             <div className="bg-white border-[1.5px] border-slate-300 rounded-2xl p-12 text-center max-w-xl mx-auto">
               <Loader2 size={28} className="animate-spin text-[#146c60] mx-auto mb-3" />
@@ -589,12 +606,13 @@ export default function LookupPage() {
                           : `HỘ CHIẾU QR: ${record.code}`}
                       </span>
                       <span
-                        className={`px-3 py-1 rounded-full text-xs font-bold border ${record.quoteStatus === "PENDING_APPROVAL"
+                        className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                          record.quoteStatus === "PENDING_APPROVAL"
                             ? "bg-orange-50 text-[#c84b11] border-orange-300"
                             : record.quoteStatus === "REJECTED"
                               ? "bg-slate-100 text-slate-700 border-slate-300"
                               : "bg-emerald-50 text-emerald-700 border-emerald-300"
-                          }`}
+                        }`}
                       >
                         {record.statusLabel}
                       </span>
@@ -635,31 +653,34 @@ export default function LookupPage() {
                       return (
                         <div
                           key={st.step}
-                          className={`rounded-xl p-3 border-[1.5px] transition-all ${isCurrent
+                          className={`rounded-xl p-3 border-[1.5px] transition-all ${
+                            isCurrent
                               ? "bg-white border-[#146c60] shadow-xs"
                               : isDone
                                 ? "bg-white border-teal-300"
                                 : "bg-white border-slate-200 opacity-65"
-                            }`}
+                          }`}
                         >
                           <div className="flex items-center justify-between mb-2">
                             <div
-                              className={`w-8 h-8 rounded-lg flex items-center justify-center ${isCurrent
+                              className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                                isCurrent
                                   ? "bg-[#146c60] text-white"
                                   : isDone
                                     ? "bg-teal-50 text-[#146c60] border border-teal-200"
                                     : "bg-slate-100 text-slate-500"
-                                }`}
+                              }`}
                             >
                               {isDone ? <Check size={16} /> : <Icon size={16} />}
                             </div>
                             <span
-                              className={`text-[10.5px] font-extrabold px-2 py-0.5 rounded ${isCurrent
+                              className={`text-[10.5px] font-extrabold px-2 py-0.5 rounded ${
+                                isCurrent
                                   ? "bg-[#c84b11] text-white"
                                   : isDone
                                     ? "bg-teal-50 text-[#146c60]"
                                     : "bg-slate-100 text-slate-500"
-                                }`}
+                              }`}
                             >
                               Bước {st.step}
                             </span>
@@ -688,12 +709,13 @@ export default function LookupPage() {
                           </p>
                         </div>
                         <span
-                          className={`text-[11px] font-extrabold px-2.5 py-1 rounded-md border whitespace-nowrap ${record.quoteStatus === "PENDING_APPROVAL"
+                          className={`text-[11px] font-extrabold px-2.5 py-1 rounded-md border whitespace-nowrap ${
+                            record.quoteStatus === "PENDING_APPROVAL"
                               ? "bg-orange-50 text-[#c84b11] border-orange-300"
                               : record.quoteStatus === "APPROVED"
                                 ? "bg-emerald-50 text-emerald-700 border-emerald-300"
                                 : "bg-slate-100 text-slate-700 border-slate-300"
-                            }`}
+                          }`}
                         >
                           {record.quoteStatus === "PENDING_APPROVAL"
                             ? "Chờ khách duyệt"
@@ -708,18 +730,20 @@ export default function LookupPage() {
                           <div
                             key={item.id}
                             onClick={() => toggleQuoteItem(item.id)}
-                            className={`p-3.5 rounded-xl border-[1.5px] flex items-start justify-between gap-3 transition-colors ${record.quoteStatus === "PENDING_APPROVAL" ? "cursor-pointer" : ""
-                              } ${item.selected
+                            className={`p-3.5 rounded-xl border-[1.5px] flex items-start justify-between gap-3 transition-colors ${
+                              record.quoteStatus === "PENDING_APPROVAL" ? "cursor-pointer" : ""
+                            } ${
+                              item.selected
                                 ? "bg-white border-[#146c60]"
                                 : "bg-white border-slate-200 opacity-60"
-                              }`}
+                            }`}
                           >
                             <div className="flex items-start gap-3">
                               <input
                                 type="checkbox"
                                 checked={item.selected}
                                 disabled={record.quoteStatus !== "PENDING_APPROVAL"}
-                                onChange={() => { }}
+                                onChange={() => {}}
                                 className="mt-1 w-4 h-4 accent-[#146c60]"
                               />
                               <div>
@@ -837,18 +861,20 @@ export default function LookupPage() {
                           return (
                             <div key={`${item.stage}-${item.title}`} className="flex items-start gap-3.5">
                               <div
-                                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ${isCompleted
+                                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ${
+                                  isCompleted
                                     ? "bg-[#146c60] text-white"
                                     : "bg-white border border-slate-300 text-slate-400"
-                                  }`}
+                                }`}
                               >
                                 {item.stage}
                               </div>
                               <div className="flex-1 pb-3 border-b border-slate-200 last:border-b-0 last:pb-0">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <h4
-                                    className={`text-xs sm:text-sm font-bold ${isCompleted ? "text-slate-900" : "text-slate-400"
-                                      }`}
+                                    className={`text-xs sm:text-sm font-bold ${
+                                      isCompleted ? "text-slate-900" : "text-slate-400"
+                                    }`}
                                   >
                                     {item.title}
                                   </h4>
