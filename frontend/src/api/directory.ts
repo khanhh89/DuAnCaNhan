@@ -12,6 +12,24 @@ export type UserInput = {
 export type UserUpdate = Partial<Omit<UserInput, "password">>;
 export type CustomerInput = Omit<Customer, "id">;
 export type DeviceInput = Omit<Device, "id">;
+export type BranchInput = {
+  name: string;
+  code: string;
+  address?: string;
+  phone?: string;
+};
+
+export function createBranch(input: BranchInput): Promise<Branch> {
+  return apiPost("/branches", input);
+}
+
+export function updateBranch(id: EntityId, input: BranchInput): Promise<Branch> {
+  return apiPut(`/branches/${id}`, input);
+}
+
+export function deleteBranch(id: EntityId): Promise<void> {
+  return apiDelete(`/branches/${id}`);
+}
 
 export function listBranches(): Promise<Branch[]> {
   return apiGet("/branches");

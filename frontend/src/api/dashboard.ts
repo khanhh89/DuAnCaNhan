@@ -47,6 +47,37 @@ export type DashboardOverviewData = {
   activeTickets: ActiveSlaTicket[];
 };
 
+export type BackendDashboardMetrics = {
+  totalTickets: number;
+  createdInRange: number;
+  deliveredInRange: number;
+  cancelledInRange: number;
+  byStatus: Record<string, number>;
+  slaComplianceRate: number;
+  averageReviewScore: number;
+  reviewDistribution: Record<number, number>;
+  technicianKpis: Array<{
+    technicianId: string;
+    name: string;
+    assigned: number;
+    delivered: number;
+    slaRate: number;
+  }>;
+  warrantyCount: number;
+  reworkCount: number;
+};
+
+export async function fetchDashboardMetrics(
+  from?: string,
+  to?: string,
+): Promise<BackendDashboardMetrics> {
+  const response = await api.get<ApiResponse<BackendDashboardMetrics>>(
+    "/dashboard",
+    { params: { ...(from ? { from } : {}), ...(to ? { to } : {}) } },
+  );
+  return response.data.data;
+}
+
 export async function fetchDashboardOverview(
   range: DashboardRange,
 ): Promise<DashboardOverviewData> {

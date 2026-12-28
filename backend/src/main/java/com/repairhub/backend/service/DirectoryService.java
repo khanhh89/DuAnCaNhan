@@ -168,6 +168,43 @@ public class DirectoryService {
         return branches.findByActiveTrueOrderByNameAsc();
     }
 
+    public List<Branch> allBranches() {
+        return branches.findAllByOrderByNameAsc();
+    }
+
+    @Transactional
+    public Branch createBranch(BranchInput r, UUID actor) {
+        String name = r.name() == null ? "" : r.name().trim();
+        String code = r.code() == null ? "" : r.code().trim();
+        if (name.isEmpty() || code.isEmpty())
+            throw DomainException.bad("Branch name and code are required");
+        if (branches.findByCodeIgnoreCase(code).isPresent())
+            throw DomainException.conflict("Branch code already exists");
+        Branch b = new Branch();
+        b.name = name;
+        b.code = code;
+        b.address = blankNull(r.address());
+        b.phone = blankNull(r.phone());
+        branches.save(b);
+        audit.record(actor, "CREATE", "BRANCH", b.id, null, b, null);
+        return b;
+    }
+
+    @Transactional
+    public Branch setBranchActive(UUID id, boolean active, UUID actor) {
+        Branch b = branches.findById(id).orElseThrow(() -> DomainException.notFound("Branch"));
+        if (!active) {
+            long activeUsers = users.findByDeletedAtIsNullOrderByFullNameAsc().stream()
+                    .filter(u -> id.equals(u.branchId) && u.status == AccountStatus.ACTIVE).count();
+            if (activeUsers > 0)
+                throw DomainException.conflict("Cannot suspend a branch that still has active staff");
+        }
+        b.active = active;
+        branches.save(b);
+        audit.record(actor, active ? "ACTIVATE" : "SUSPEND", "BRANCH", id, null, b.active, null);
+        return b;
+    }
+
     @Transactional
     public User createUser(Requests.CreateUser r, UUID actor) {
         if (r.password().length() < 8 || !r.password().matches(".*[A-Z].*") || !r.password().matches(".*[a-z].*")

@@ -203,7 +203,7 @@ function renderTransferBadge(status: TransferStatus) {
 
 export default function InventoryTransferPage() {
   const [activeTab, setActiveTab] = useState<"STOCK" | "TRANSFERS">("STOCK");
-  const [inventory, setInventory] = useState<InventorySkuItem[]>(INITIAL_INVENTORY);
+  const [inventory] = useState<InventorySkuItem[]>(INITIAL_INVENTORY);
   const [transfers, setTransfers] = useState<TransferOrder[]>(INITIAL_TRANSFERS);
 
   const [keyword, setKeyword] = useState("");

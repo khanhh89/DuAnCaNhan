@@ -31,19 +31,44 @@ public class DirectoryController {
     }
 
     @GetMapping("/branches")
-    public ApiResponse<List<Branch>> branches() {
-        return ApiResponse.ok(service.branches());
+    public ApiResponse<List<Branch>> branches(@RequestParam(required = false) boolean includeInactive) {
+        return ApiResponse.ok(includeInactive ? service.allBranches() : service.branches());
+    }
+
+    @PutMapping("/branches/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
+    public ApiResponse<Branch> updateBranch(@PathVariable UUID id, @RequestBody BranchInput r) {
+        Branch b = branches.findById(id).orElseThrow(() -> DomainException.notFound("Branch"));
+        if (r.name() != null && !r.name().isBlank())
+            b.name = r.name().trim();
+        if (r.code() != null && !r.code().isBlank())
+            b.code = r.code().trim();
+        if (r.address() != null)
+            b.address = r.address();
+        if (r.phone() != null)
+            b.phone = r.phone();
+        return ApiResponse.ok(branches.save(b));
+    }
+
+    @DeleteMapping("/branches/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ApiResponse<Void> deleteBranch(@PathVariable UUID id) {
+        Branch b = branches.findById(id).orElseThrow(() -> DomainException.notFound("Branch"));
+        b.active = false;
+        branches.save(b);
+        return ApiResponse.ok(null);
     }
 
     @PostMapping("/branches")
     @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
-    public ApiResponse<Branch> createBranch(@RequestBody BranchInput r) {
-        Branch b = new Branch();
-        b.name = r.name();
-        b.code = r.code();
-        b.address = r.address();
-        b.phone = r.phone();
-        return ApiResponse.ok(branches.save(b));
+    public ApiResponse<Branch> createBranch(@Valid @RequestBody BranchInput r) {
+        return ApiResponse.ok(service.createBranch(r, current.get().id));
+    }
+
+    @PatchMapping("/branches/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ApiResponse<Branch> setBranchActive(@PathVariable UUID id, @RequestParam boolean active) {
+        return ApiResponse.ok(service.setBranchActive(id, active, current.get().id));
     }
 
     @GetMapping("/users")

@@ -84,6 +84,7 @@ export type Branch = {
   code: string;
   address?: string | null;
   phone?: string | null;
+  active?: boolean;
 };
 
 export type TicketStatus =
