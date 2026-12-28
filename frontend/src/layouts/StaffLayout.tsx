@@ -1,7 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  BarChart3,
   Bell,
   Building2,
   Calendar,
@@ -13,6 +12,8 @@ import {
   LogOut,
   Menu,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Search,
   Settings,
@@ -23,6 +24,14 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import {
+  listNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  type NotificationItem,
+} from "../api/notifications";
+import { listBranches } from "../api/directory";
+import type { Branch } from "../api/types";
 
 interface NavItemConfig {
   label: string;
@@ -55,48 +64,74 @@ export default function StaffLayout() {
   const userName = String(
     userObj?.fullName || userObj?.name || userObj?.username || "Đào Xuân Khánh",
   );
-  const userRole = String(userObj?.role || "Quản trị viên (Admin)");
+  const userRole = String(userObj?.role || "TECHNICIAN") as "ADMIN" | "MANAGER" | "RECEPTIONIST" | "TECHNICIAN";
 
-  const [selectedBranch, setSelectedBranch] = useState("Tất cả chi nhánh");
+  const [selectedBranch, setSelectedBranch] = useState(
+    () => localStorage.getItem("repairhub.selectedBranchId") || "ALL",
+  );
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  async function refreshNotifications() {
+    try {
+      const res = await listNotifications();
+      setNotifications(res.items ?? []);
+      setUnreadCount(res.unreadCount ?? 0);
+    } catch {
+      // Bỏ qua lỗi nền khi tải thông báo
+    }
+  }
+
+  useEffect(() => {
+    void refreshNotifications();
+  }, [location.pathname]);
+
+  useEffect(() => {
+    listBranches()
+      .then(setBranches)
+      .catch(() => {});
+  }, []);
 
   const navItems = useMemo<NavItemConfig[]>(
-    () => [
-      { label: "Tổng quan Admin", to: "/staff", end: true, icon: LayoutDashboard },
-      {
-        label: "Quản lý Chi nhánh & Trạm",
-        to: "/staff/chi-nhanh",
-        icon: Building2,
-        badge: "4 trạm",
-      },
-      { label: "Nhân sự & Phân quyền RBAC", to: "/staff/phan-quyen", icon: UserCheck },
-      { label: "Khách hàng & CRM", to: "/staff/khach-hang", icon: Users },
-      { label: "Tiếp nhận & Sửa chữa (Kanban)", to: "/staff/workflow", icon: ClipboardList },
-      { label: "Kho & Linh kiện Liên trạm", to: "/staff/kho-dieu-chuyen", icon: Package },
-      {
-        label: "Bảo hành & Device Journey",
-        to: "/staff/hanh-trinh-bao-hanh",
-        icon: ShieldCheck,
-      },
-      {
-        label: "Tài chính & VietQR Đối soát",
-        to: "/staff/tai-chinh",
-        icon: CreditCard,
-      },
-      {
-        label: "Báo cáo & Phân tích SLA",
-        to: "/staff",
-        icon: BarChart3,
-        comingSoon: true,
-      },
-      {
-        label: "Cài đặt Hệ thống",
-        to: "/staff/cai-dat",
-        icon: Settings,
-      },
-    ],
-    [],
+    () =>
+      [
+        { label: "Tổng quan", to: "/staff", end: true, icon: LayoutDashboard, roles: ["ADMIN", "MANAGER", "RECEPTIONIST", "TECHNICIAN"] },
+        {
+          label: "Quản lý Chi nhánh & Trạm",
+          to: "/staff/chi-nhanh",
+          icon: Building2,
+          roles: ["ADMIN", "MANAGER"],
+        },
+        { label: "Nhân sự & Phân quyền RBAC", to: "/staff/phan-quyen", icon: UserCheck, roles: ["ADMIN", "MANAGER"] },
+        { label: "Tiếp nhận thiết bị", to: "/staff/tiep-nhan", icon: ClipboardList, roles: ["ADMIN", "MANAGER", "RECEPTIONIST"] },
+        { label: "Khách hàng & CRM", to: "/staff/khach-hang", icon: Users, roles: ["ADMIN", "MANAGER", "RECEPTIONIST"] },
+        { label: "Xử lý sửa chữa (Kanban)", to: "/staff/workflow", icon: Wrench, roles: ["ADMIN", "MANAGER", "RECEPTIONIST", "TECHNICIAN"] },
+        { label: "Kho & Linh kiện Liên trạm", to: "/staff/kho-dieu-chuyen", icon: Package, roles: ["ADMIN", "MANAGER", "TECHNICIAN"] },
+        {
+          label: "Bảo hành & Device Journey",
+          to: "/staff/hanh-trinh-bao-hanh",
+          icon: ShieldCheck,
+          roles: ["ADMIN", "MANAGER", "RECEPTIONIST", "TECHNICIAN"],
+        },
+        {
+          label: "Tài chính & VietQR Đối soát",
+          to: "/staff/tai-chinh",
+          icon: CreditCard,
+          roles: ["ADMIN", "MANAGER"],
+        },
+        {
+          label: "Cài đặt Hệ thống",
+          to: "/staff/cai-dat",
+          icon: Settings,
+          roles: ["ADMIN", "MANAGER"],
+        },
+      ].filter((item) => item.roles.includes(userRole)),
+    [userRole],
   );
 
   const currentBreadcrumb = useMemo(() => {
@@ -142,18 +177,37 @@ export default function StaffLayout() {
       .join("") || "RH";
 
   const sidebarContent = (
-    <aside className="w-[248px] shrink-0 bg-[#112122] text-slate-300 flex flex-col justify-between min-h-screen border-r border-white/5 select-none">
+    <aside
+      className={`${
+        sidebarCollapsed ? "w-[72px]" : "w-[248px]"
+      } shrink-0 bg-[#112122] text-slate-300 flex flex-col justify-between h-full overflow-y-auto border-r border-white/5 select-none transition-all duration-200`}
+    >
       <div>
         {/* Brand Header */}
-        <div className="h-[64px] px-4 flex items-center justify-between border-b border-white/10">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#146c60] text-white flex items-center justify-center shadow-xs">
-              <Wrench size={17} />
+        <div
+          className={`h-[64px] flex items-center border-b border-white/10 ${
+            sidebarCollapsed ? "justify-center px-2" : "justify-between px-4"
+          }`}
+        >
+          {!sidebarCollapsed && (
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-[#146c60] text-white flex items-center justify-center shadow-xs shrink-0">
+                <Wrench size={17} />
+              </div>
+              <span className="text-[16px] font-extrabold tracking-tight text-white truncate">
+                RepairHub
+              </span>
             </div>
-            <span className="text-[16px] font-extrabold tracking-tight text-white">
-              RepairHub
-            </span>
-          </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((v) => !v)}
+            className="hidden lg:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            title={sidebarCollapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"}
+          >
+            {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+          </button>
 
           <button
             type="button"
@@ -166,40 +220,41 @@ export default function StaffLayout() {
         </div>
 
         {/* Enterprise & Multi-Branch Selector */}
-        <div className="p-4 border-b border-white/10 space-y-3">
-          <div>
-            <div className="text-[11px] font-extrabold tracking-wider text-slate-100 uppercase">
-              REPAIRHUB ENTERPRISE
-            </div>
-            <div className="text-[11px] text-slate-400">Hệ thống Quản trị Chuỗi</div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() =>
-              setSelectedBranch((prev) =>
-                prev === "Tất cả chi nhánh"
-                  ? "Chi nhánh Hà Đông"
-                  : prev === "Chi nhánh Hà Đông"
-                    ? "Chi nhánh Cầu Giấy"
-                    : "Tất cả chi nhánh",
-              )
-            }
-            className="w-full px-3 py-2 rounded-lg bg-[#192f31] border border-white/10 flex items-center justify-between text-left hover:border-teal-500/50 transition-colors cursor-pointer"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <Globe size={15} className="text-teal-400 shrink-0" />
-              <div className="truncate">
-                <div className="text-xs font-bold text-white truncate">{selectedBranch}</div>
-                <div className="text-[10px] text-slate-400">(Multi-Branch)</div>
+        {!sidebarCollapsed && (
+          <div className="p-4 border-b border-white/10 space-y-3">
+            <div>
+              <div className="text-[11px] font-extrabold tracking-wider text-slate-100 uppercase">
+                REPAIRHUB ENTERPRISE
               </div>
+              <div className="text-[11px] text-slate-400">Hệ thống Quản trị Chuỗi</div>
             </div>
-            <ChevronDown size={14} className="text-slate-400 shrink-0" />
-          </button>
-        </div>
+
+            <div className="relative">
+              <Globe size={14} className="text-teal-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                value={selectedBranch}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedBranch(val);
+                  localStorage.setItem("repairhub.selectedBranchId", val);
+                  window.dispatchEvent(new CustomEvent("repairhub:branch-changed", { detail: val }));
+                }}
+                className="w-full h-9 pl-8 pr-7 rounded-lg bg-[#192f31] border border-white/10 text-xs font-bold text-white appearance-none cursor-pointer focus:outline-none focus:border-teal-500/60"
+              >
+                <option value="ALL">Tất cả chi nhánh</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} ({b.code})
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={14} className="text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+          </div>
+        )}
 
         {/* Navigation Links */}
-        <nav className="p-3 space-y-1" aria-label="Điều hướng nội bộ">
+        <nav className={`${sidebarCollapsed ? "p-2" : "p-3"} space-y-1`} aria-label="Điều hướng nội bộ">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -207,10 +262,13 @@ export default function StaffLayout() {
                 key={item.label}
                 to={item.to}
                 end={item.end}
+                title={item.label}
                 onClick={() => setMobileMenuOpen(false)}
                 className={({ isActive }) => {
                   const highlight = isActive && !item.comingSoon;
-                  return `w-full px-3 py-2.5 rounded-lg flex items-center justify-between gap-2 text-xs font-semibold transition-colors ${
+                  return `w-full py-2.5 rounded-lg flex items-center text-xs font-semibold transition-colors ${
+                    sidebarCollapsed ? "justify-center px-0" : "justify-between gap-2 px-3"
+                  } ${
                     highlight
                       ? "bg-[#1a3b39] text-white border-l-[3px] border-teal-400"
                       : "text-slate-400 hover:text-slate-100 hover:bg-white/5 border-l-[3px] border-transparent"
@@ -221,14 +279,14 @@ export default function StaffLayout() {
                   const highlight = isActive && !item.comingSoon;
                   return (
                     <>
-                      <span className="flex items-center gap-2.5 truncate">
+                      <span className={`flex items-center ${sidebarCollapsed ? "justify-center" : "gap-2.5 truncate"}`}>
                         <Icon
-                          size={15}
+                          size={sidebarCollapsed ? 18 : 15}
                           className={highlight ? "text-teal-300 shrink-0" : "shrink-0"}
                         />
-                        <span className="truncate">{item.label}</span>
+                        {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                       </span>
-                      {item.badge && (
+                      {!sidebarCollapsed && item.badge && (
                         <span className="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-bold text-teal-200 shrink-0">
                           {item.badge}
                         </span>
@@ -243,16 +301,21 @@ export default function StaffLayout() {
       </div>
 
       {/* Footer Profile & Sign Out */}
-      <div className="p-3.5 border-t border-white/10 space-y-2.5">
-        <div className="flex items-center justify-between gap-2 px-1">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-teal-500 to-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">
+      <div className="p-3 border-t border-white/10">
+        <div className={`flex items-center ${sidebarCollapsed ? "flex-col gap-2" : "justify-between gap-2 px-1"}`}>
+          <div className={`flex items-center ${sidebarCollapsed ? "justify-center" : "gap-2.5 min-w-0"}`}>
+            <div
+              title={`${userName} (${userRole})`}
+              className="w-9 h-9 rounded-full bg-gradient-to-br from-teal-500 to-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"
+            >
               {initials}
             </div>
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-white truncate">{userName}</div>
-              <div className="text-[10.5px] text-slate-400 truncate">{userRole}</div>
-            </div>
+            {!sidebarCollapsed && (
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-white truncate">{userName}</div>
+                <div className="text-[10.5px] text-slate-400 truncate">{userRole}</div>
+              </div>
+            )}
           </div>
 
           <button
@@ -270,9 +333,9 @@ export default function StaffLayout() {
   );
 
   return (
-    <div className="min-h-screen w-full bg-[#f4f7f8] text-slate-900 flex font-sans">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden w-full bg-[#f4f7f8] text-slate-900 flex font-sans">
       {/* Desktop Sidebar */}
-      <div className="hidden lg:block shrink-0">{sidebarContent}</div>
+      <div className="hidden lg:block shrink-0 h-full">{sidebarContent}</div>
 
       {/* Mobile Drawer Sidebar */}
       {mobileMenuOpen && (
@@ -286,7 +349,7 @@ export default function StaffLayout() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden">
         {/* Top Header */}
         <header className="sticky top-0 z-30 h-[64px] bg-white border-b border-slate-200 px-4 sm:px-5 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -337,20 +400,80 @@ export default function StaffLayout() {
               <span>Tạo phiếu mới</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => navigate("/staff/workflow")}
-              className="relative w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hidden sm:flex items-center justify-center text-slate-600 cursor-pointer"
-              aria-label="Thông báo"
-            >
-              <Bell size={16} />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#c84b11]" />
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen((v) => !v);
+                  if (!notifOpen) void refreshNotifications();
+                }}
+                className="relative w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-600 cursor-pointer"
+                aria-label="Thông báo"
+              >
+                <Bell size={16} />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#c84b11] text-white text-[10px] font-bold flex items-center justify-center">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
+                  <div className="px-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between">
+                    <span className="text-xs font-extrabold text-slate-900">
+                      Thông báo ({unreadCount} chưa đọc)
+                    </span>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void markAllNotificationsRead().then(refreshNotifications);
+                        }}
+                        className="text-[11px] font-bold text-[#146c60] hover:underline cursor-pointer"
+                      >
+                        Đọc tất cả
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                    {notifications.length === 0 ? (
+                      <p className="py-6 text-center text-xs text-slate-500">Không có thông báo mới.</p>
+                    ) : (
+                      notifications.map((n) => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => {
+                            if (!n.read) {
+                              void markNotificationRead(n.id).then(refreshNotifications);
+                            }
+                            setNotifOpen(false);
+                            navigate(n.targetUrl && n.targetUrl.startsWith("/staff") ? n.targetUrl : "/staff/workflow");
+                          }}
+                          className={`w-full px-3.5 py-2.5 text-left hover:bg-slate-50 cursor-pointer ${
+                            !n.read ? "bg-teal-50/40" : ""
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-slate-900 truncate">{n.title}</span>
+                            {!n.read && <span className="w-2 h-2 rounded-full bg-[#c84b11] shrink-0" />}
+                          </div>
+                          {n.content && (
+                            <p className="text-[11px] text-slate-600 mt-0.5 line-clamp-2">{n.content}</p>
+                          )}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
         {/* Child Routes */}
-        <main className="flex-1 p-4 sm:p-5 min-w-0">
+        <main className="flex-1 p-4 sm:p-5 min-w-0 lg:overflow-y-auto">
           <Outlet />
         </main>
       </div>

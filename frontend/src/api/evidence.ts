@@ -29,6 +29,27 @@ export async function uploadEvidence(
   ticketId?: EntityId,
   description?: string,
 ): Promise<EvidenceInput> {
+  const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME as string | undefined;
+  const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET as string | undefined;
+
+  if (cloudName && uploadPreset) {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("upload_preset", uploadPreset);
+    form.append("folder", ticketId ? `repairhub/tickets/${ticketId}` : "repairhub/intake");
+    const { data } = await axios.post<{ secure_url: string }>(
+      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+      form,
+    );
+    return {
+      phase,
+      objectKey: data.secure_url,
+      contentType: file.type || "image/jpeg",
+      sha256: await sha256(file),
+      description,
+    };
+  }
+
   const target = await requestEvidenceUpload(file, ticketId);
   await axios.put(target.uploadUrl, file, {
     headers: { "Content-Type": file.type || "application/octet-stream" },

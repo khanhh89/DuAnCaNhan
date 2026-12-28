@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { AxiosError } from "axios";
 import {
   Edit2,
   Lock,
@@ -19,6 +20,7 @@ import {
   updateUser,
 } from "../../api/directory";
 import type { Branch, UserProfile } from "../../api/types";
+import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 
 type StaffRole = UserProfile["role"];
 
@@ -41,12 +43,22 @@ const ROLE_LABELS: Record<StaffRole, { label: string; className: string }> = {
   },
 };
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof AxiosError) {
+    const msg = (err.response?.data as { message?: string | string[] } | undefined)?.message;
+    if (Array.isArray(msg)) return msg.join(", ");
+    if (typeof msg === "string" && msg.trim()) return msg;
+  }
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
 export default function AdminRbacPage() {
   const [staff, setStaff] = useState<UserProfile[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 3000);
   const [roleFilter, setRoleFilter] = useState<StaffRole | "ALL">("ALL");
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -84,7 +96,7 @@ export default function AdminRbacPage() {
   }, [branches]);
 
   const filteredStaff = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return staff.filter((u) => {
       if (roleFilter !== "ALL" && u.role !== roleFilter) return false;
       if (!q) return true;
@@ -94,7 +106,7 @@ export default function AdminRbacPage() {
         (u.phone ?? "").toLowerCase().includes(q)
       );
     });
-  }, [staff, search, roleFilter]);
+  }, [staff, debouncedSearch, roleFilter]);
 
   function openCreateModal() {
     setEditingUser(null);
@@ -144,7 +156,7 @@ export default function AdminRbacPage() {
       setModalOpen(false);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Thao tác không thành công.");
+      setError(getErrorMessage(err, "Thao tác không thành công."));
     } finally {
       setSubmitting(false);
     }

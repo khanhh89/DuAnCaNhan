@@ -1,20 +1,25 @@
 import { useEffect, useState } from "react";
-import { Activity, AlertTriangle, RefreshCw } from "lucide-react";
+import { Activity, AlertTriangle, Calendar, RefreshCw } from "lucide-react";
 import { fetchDashboardMetrics, type BackendDashboardMetrics } from "../../api/dashboard";
 import { listBranches } from "../../api/directory";
 import type { Branch } from "../../api/types";
 
 export default function DashboardPage() {
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const monthStartStr = `${todayStr.slice(0, 8)}01`;
+
+  const [fromDate, setFromDate] = useState(monthStartStr);
+  const [toDate, setToDate] = useState(todayStr);
   const [metrics, setMetrics] = useState<BackendDashboardMetrics | null>(null);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function loadDashboard() {
+  async function loadDashboard(from = fromDate, to = toDate) {
     setLoading(true);
     setError(null);
     try {
-      const [m, b] = await Promise.all([fetchDashboardMetrics(), listBranches()]);
+      const [m, b] = await Promise.all([fetchDashboardMetrics(from, to), listBranches()]);
       setMetrics(m);
       setBranches(b);
     } catch (err) {
@@ -25,7 +30,8 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
-    void loadDashboard();
+    void loadDashboard(monthStartStr, todayStr);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const totalTickets = metrics?.totalTickets ?? 0;
@@ -39,20 +45,46 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-base font-extrabold text-slate-900">Tổng quan hệ thống</h1>
           <p className="text-xs text-slate-500">Dữ liệu vận hành thời gian thực từ máy chủ RepairHub</p>
         </div>
-        <button
-          type="button"
-          onClick={() => void loadDashboard()}
-          disabled={loading}
-          className="h-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
-          Làm mới
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 h-8 text-xs">
+            <Calendar size={13} className="text-slate-400" />
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className="text-xs text-slate-700 focus:outline-none"
+            />
+            <span className="text-slate-400">→</span>
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              className="text-xs text-slate-700 focus:outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadDashboard(fromDate, toDate)}
+            disabled={loading}
+            className="h-8 px-3 rounded-lg bg-[#146c60] hover:bg-[#0f544b] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            Lọc lịch
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadDashboard(fromDate, toDate)}
+            disabled={loading}
+            className="h-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+            Làm mới
+          </button>
+        </div>
       </div>
 
       {error && (

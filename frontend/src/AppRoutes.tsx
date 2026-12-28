@@ -56,9 +56,13 @@ export default function AppRoutes() {
             <Route path="khach-hang" element={<CustomerDirectoryPage />} />
           </Route>
 
-          {/* Xử lý sửa chữa & Kho linh kiện: Kỹ thuật viên, Quản lý, Admin */}
-          <Route element={<RequireRoles allowedRoles={["ADMIN", "MANAGER", "TECHNICIAN"]} />}>
+          {/* Xử lý sửa chữa: Kỹ thuật viên, Lễ tân, Quản lý, Admin */}
+          <Route element={<RequireRoles allowedRoles={["ADMIN", "MANAGER", "RECEPTIONIST", "TECHNICIAN"]} />}>
             <Route path="workflow" element={<WorkflowKanbanPage />} />
+          </Route>
+
+          {/* Kho linh kiện: Kỹ thuật viên, Quản lý, Admin */}
+          <Route element={<RequireRoles allowedRoles={["ADMIN", "MANAGER", "TECHNICIAN"]} />}>
             <Route path="kho-dieu-chuyen" element={<InventoryTransferPage />} />
           </Route>
 
