@@ -89,28 +89,68 @@ function formatVnd(amount: number) {
   return amount.toLocaleString("vi-VN") + " đ";
 }
 
+function stageFromStatus(status: string): TicketStage {
+  switch (status) {
+    case "RECEIVED":
+      return 1;
+    case "INSPECTING":
+      return 2;
+    case "QUOTED":
+    case "WAITING_CONFIRMATION":
+      return 3;
+    case "REPAIRING":
+    case "QA_CHECKING":
+    case "ON_HOLD":
+      return 4;
+    case "COMPLETED":
+    case "DELIVERED":
+      return 5;
+    default:
+      return 1;
+  }
+}
+
 function normalizeLookupPayload(raw: Record<string, unknown>, fallbackType: "TICKET" | "WARRANTY"): LookupRecord {
-  const stageNum = Number(raw.currentStage ?? 1);
+  const statusStr = String(raw.status ?? "RECEIVED");
+  const stageNum = raw.currentStage != null ? Number(raw.currentStage) : stageFromStatus(statusStr);
   const clampedStage = (stageNum >= 1 && stageNum <= 5 ? stageNum : 1) as TicketStage;
+
+  const brand = raw.brand ? String(raw.brand) : "";
+  const model = raw.model ? String(raw.model) : "";
+  const deviceName = String(raw.deviceName ?? ([brand, model].filter(Boolean).join(" ") || "Thiết bị công nghệ"));
+
+  const rawQuotes = Array.isArray(raw.quotations) ? (raw.quotations as Array<Record<string, unknown>>) : [];
+  const latestQuote = rawQuotes[0];
+  const quoteStatus =
+    (raw.quoteStatus as LookupRecord["quoteStatus"]) ??
+    (latestQuote?.status === "SENT"
+      ? "PENDING_APPROVAL"
+      : latestQuote?.status === "APPROVED"
+        ? "APPROVED"
+        : latestQuote?.status === "REJECTED"
+          ? "REJECTED"
+          : undefined);
 
   return {
     type: (raw.type as "TICKET" | "WARRANTY") || fallbackType,
-    code: String(raw.code ?? ""),
+    code: String(raw.ticketCode ?? raw.code ?? ""),
     phoneLast4: raw.phoneLast4 ? String(raw.phoneLast4) : undefined,
     customerName: String(raw.customerName ?? "Khách hàng"),
-    deviceName: String(raw.deviceName ?? "Thiết bị công nghệ"),
-    imeiOrSerial: String(raw.imeiOrSerial ?? "—"),
-    receivedAt: String(raw.receivedAt ?? "—"),
-    estimatedDone: String(raw.estimatedDone ?? "Đang cập nhật"),
+    deviceName,
+    imeiOrSerial: String(raw.maskedIdentifier ?? raw.imeiOrSerial ?? "—"),
+    receivedAt: raw.receivedAt ? new Date(String(raw.receivedAt)).toLocaleString("vi-VN") : "—",
+    estimatedDone: raw.expectedCompletionAt
+      ? new Date(String(raw.expectedCompletionAt)).toLocaleString("vi-VN")
+      : String(raw.estimatedDone ?? "Đang cập nhật"),
     branchName: String(raw.branchName ?? "Trung tâm RepairHub"),
     branchAddress: String(raw.branchAddress ?? "—"),
     technicianName: String(raw.technicianName ?? "Đang phân công"),
     currentStage: clampedStage,
-    statusLabel: String(raw.statusLabel ?? "Đang xử lý"),
-    issueDescription: String(raw.issueDescription ?? "Không có mô tả chi tiết."),
+    statusLabel: String(raw.statusLabel ?? statusStr),
+    issueDescription: String(raw.issueDescription ?? "Đang kiểm tra & xử lý."),
     signedComponents: Array.isArray(raw.signedComponents) ? raw.signedComponents.map(String) : [],
     exteriorNotes: Array.isArray(raw.exteriorNotes) ? raw.exteriorNotes.map(String) : [],
-    quoteStatus: raw.quoteStatus as LookupRecord["quoteStatus"],
+    quoteStatus,
     quoteItems: Array.isArray(raw.quoteItems)
       ? raw.quoteItems.map((item: Record<string, unknown>, idx) => ({
           id: String(item.id ?? `item-${idx}`),
@@ -190,16 +230,21 @@ export default function LookupPage() {
       setErrorMessage(null);
 
       try {
-        const endpoint =
-          targetMode === "TICKET"
-            ? `${API_BASE_URL}/public/tickets/lookup?code=${encodeURIComponent(
-                cleanCode,
-              )}&phoneLast4=${encodeURIComponent(targetPhone.trim())}`
-            : `${API_BASE_URL}/public/warranties/lookup?code=${encodeURIComponent(cleanCode)}`;
+        const cleanPhone = targetPhone.trim();
+        const isTicket = targetMode === "TICKET";
+        const endpoint = isTicket
+          ? `${API_BASE_URL}/portal/lookup`
+          : `${API_BASE_URL}/portal/warranty?identifier=${encodeURIComponent(cleanCode)}`;
 
         const response = await fetch(endpoint, {
-          method: "GET",
-          headers: { Accept: "application/json" },
+          method: isTicket ? "POST" : "GET",
+          headers: {
+            Accept: "application/json",
+            ...(isTicket ? { "Content-Type": "application/json" } : {}),
+          },
+          ...(isTicket
+            ? { body: JSON.stringify({ ticketCode: cleanCode, phoneLast4: cleanPhone }) }
+            : {}),
           signal,
         });
 
@@ -236,7 +281,7 @@ export default function LookupPage() {
   );
 
   useEffect(() => {
-    const urlCode = searchParams.get("code");
+    const urlCode = searchParams.get("code") || searchParams.get("ticket");
     const urlPhone = searchParams.get("phone") || "";
     const urlMode = searchParams.get("mode")?.toUpperCase();
 

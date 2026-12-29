@@ -7,6 +7,7 @@ import {
   EyeOff,
   Loader2,
   Plus,
+  Printer,
   ScanLine,
   Search,
   Smartphone,
@@ -25,6 +26,7 @@ import {
 import { submitIntake } from "../../api/intake";
 import type { Customer, Device, TicketView } from "../../api/types";
 import DeviceWireframePin from "../../components/DeviceWireframePin";
+import IntakeReceiptModal, { type IntakeReceiptData } from "../../components/IntakeReceiptModal";
 
 const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 const maxFileSize = 10 * 1024 * 1024;
@@ -32,13 +34,25 @@ const maxFileSize = 10 * 1024 * 1024;
 const PRIORITY_OPTIONS: Array<{
   value: "LOW" | "NORMAL" | "HIGH" | "URGENT";
   label: string;
+  slaText: string;
+  slaHours: number;
   badge: string;
 }> = [
-  { value: "LOW", label: "Thấp", badge: "border-slate-200 text-slate-600 bg-slate-50" },
-  { value: "NORMAL", label: "Bình thường", badge: "border-sky-200 text-sky-700 bg-sky-50" },
-  { value: "HIGH", label: "Ưu tiên cao", badge: "border-amber-200 text-amber-700 bg-amber-50" },
-  { value: "URGENT", label: "Khẩn cấp", badge: "border-rose-200 text-rose-700 bg-rose-50" },
+  { value: "LOW", label: "Thấp", slaText: "72 giờ (3 ngày)", slaHours: 72, badge: "border-slate-200 text-slate-600 bg-slate-50" },
+  { value: "NORMAL", label: "Bình thường", slaText: "48 giờ (2 ngày)", slaHours: 48, badge: "border-sky-200 text-sky-700 bg-sky-50" },
+  { value: "HIGH", label: "Ưu tiên cao", slaText: "24 giờ (1 ngày)", slaHours: 24, badge: "border-amber-200 text-amber-700 bg-amber-50" },
+  { value: "URGENT", label: "Khẩn cấp", slaText: "8 giờ", slaHours: 8, badge: "border-rose-200 text-rose-700 bg-rose-50" },
 ];
+
+const EXTERIOR_PARTS_BY_TYPE: Record<string, string[]> = {
+  PHONE: ["Màn hình / Cảm ứng", "Mặt lưng / Kính lưng", "Khung viền & 4 góc", "Cụm Camera", "Cổng sạc & Loa", "Nút bấm vật lý"],
+  TABLET: ["Màn hình / Cảm ứng", "Mặt lưng", "Khung viền & 4 góc", "Camera", "Cổng sạc & Loa"],
+  LAPTOP: ["Màn hình & Bản lề", "Bàn phím & Touchpad", "Vỏ trên (A) & Đáy (D)", "Cổng kết nối & Sạc", "Pin / Khu vực tản nhiệt"],
+  WATCH: ["Mặt kính", "Vỏ & Núm xoay", "Dây đeo & Khóa", "Cảm biến mặt dưới"],
+  OTHER: ["Bề mặt chính", "Vỏ & Khung", "Cổng kết nối", "Phụ kiện gắn kèm"],
+};
+
+const CONDITION_STATUSES = ["Bình thường", "Trầy xước", "Nứt / Vỡ", "Móp / Cấn", "Hư hỏng"] as const;
 
 function messageOf(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
@@ -69,17 +83,30 @@ export default function IntakePage() {
   const [showDevicePassword, setShowDevicePassword] = useState(false);
   const [issueDescription, setIssueDescription] = useState("");
   const [priority, setPriority] = useState<"LOW" | "NORMAL" | "HIGH" | "URGENT">("NORMAL");
+  const [expressPickup, setExpressPickup] = useState(false);
+  const [expressMinutes, setExpressMinutes] = useState(60);
 
   const [files, setFiles] = useState<File[]>([]);
+  const [partConditions, setPartConditions] = useState<Record<string, string>>({});
+  const [fileTags, setFileTags] = useState<Record<number, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [creatingCustomer, setCreatingCustomer] = useState(false);
   const [creatingDevice, setCreatingDevice] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState<TicketView | null>(null);
+  const [receiptData, setReceiptData] = useState<IntakeReceiptData | null>(null);
+  const [receiptOpen, setReceiptOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+
+  const activeDeviceType = useMemo(() => {
+    const selected = devices.find((d) => d.id === selectedDeviceId);
+    return (selected?.deviceType || deviceType || "PHONE").toUpperCase();
+  }, [devices, selectedDeviceId, deviceType]);
+
+  const exteriorParts = EXTERIOR_PARTS_BY_TYPE[activeDeviceType] ?? EXTERIOR_PARTS_BY_TYPE.OTHER;
 
   const previews = useMemo(
     () => files.map((f) => ({ name: f.name, size: f.size, url: URL.createObjectURL(f) })),
@@ -302,19 +329,40 @@ export default function IntakePage() {
 
     setSubmitting(true);
     try {
+      const expectedCompletionAt = expressPickup
+        ? new Date(Date.now() + Math.max(5, expressMinutes) * 60_000).toISOString()
+        : undefined;
+      const checklistSummary = Object.entries(partConditions)
+        .filter(([, st]) => st && st !== "Bình thường")
+        .map(([part, st]) => `${part}: ${st}`)
+        .join("; ");
+      const combinedCondition = [checklistSummary, condition.trim()].filter(Boolean).join(" | ");
       const ticket = await submitIntake({
         customerId: selectedCustomer.id,
         deviceId: selectedDeviceId,
         issueDescription: issueDescription.trim(),
-        initialCondition: condition.trim() || undefined,
+        initialCondition: combinedCondition || undefined,
         accessories: accessories.trim() || undefined,
         devicePassword: devicePassword || undefined,
         priority,
+        expectedCompletionAt,
         evidenceFiles: files,
       });
       setSuccess(ticket);
+      const selectedDevice = devices.find((d) => d.id === selectedDeviceId);
+      setReceiptData({
+        ticket,
+        customer: selectedCustomer,
+        device: selectedDevice,
+        issueDescription: issueDescription.trim(),
+        initialCondition: combinedCondition || undefined,
+        accessories: accessories.trim() || undefined,
+      });
+      setReceiptOpen(true);
       setIssueDescription("");
       setCondition("");
+      setPartConditions({});
+      setFileTags({});
       setAccessories("");
       setDevicePassword("");
       setFiles([]);
@@ -369,6 +417,15 @@ export default function IntakePage() {
               <strong className="font-mono text-emerald-950">{success.ticketCode}</strong>
             </span>
           </div>
+          {receiptData && (
+            <button
+              type="button"
+              onClick={() => setReceiptOpen(true)}
+              className="h-8 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            >
+              <Printer size={13} /> Xem & In hóa đơn
+            </button>
+          )}
         </div>
       )}
 
@@ -571,23 +628,83 @@ export default function IntakePage() {
             </h2>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1.5">Mức độ ưu tiên</label>
+              <label className="block font-bold text-slate-700 mb-1.5">Mức độ ưu tiên & Cam kết SLA</label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {PRIORITY_OPTIONS.map((opt) => (
                   <button
                     key={opt.value}
                     type="button"
                     onClick={() => setPriority(opt.value)}
-                    className={`h-8 rounded-lg border text-xs font-bold cursor-pointer transition-all ${
+                    className={`py-1.5 px-2 rounded-lg border text-center cursor-pointer transition-all ${
                       priority === opt.value
                         ? `${opt.badge} ring-2 ring-[#146c60]/30`
                         : "border-slate-200 text-slate-600 hover:bg-slate-50"
                     }`}
                   >
-                    {opt.label}
+                    <div className="text-xs font-bold">{opt.label}</div>
+                    <div className="text-[10px] opacity-80">{opt.slaText}</div>
                   </button>
                 ))}
               </div>
+              {(() => {
+                const selected = PRIORITY_OPTIONS.find((o) => o.value === priority)!;
+                const dueMs = expressPickup
+                  ? Date.now() + Math.max(5, expressMinutes) * 60_000
+                  : Date.now() + selected.slaHours * 3600 * 1000;
+                const due = new Date(dueMs).toLocaleString("vi-VN");
+                return (
+                  <p className="mt-1.5 text-[11px] text-slate-500">
+                    {expressPickup ? "Hẹn lấy ngay dự kiến: " : "Hạn SLA dự kiến: "}
+                    <strong className="text-slate-700">{due}</strong> (tạm dừng khi chờ khách duyệt báo giá).
+                  </p>
+                );
+              })()}
+            </div>
+
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+              <label className="inline-flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={expressPickup}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setExpressPickup(checked);
+                    if (checked) setPriority("URGENT");
+                  }}
+                  className="w-4 h-4 accent-[#146c60]"
+                />
+                <span>Khách đợi lấy ngay (tính theo phút)</span>
+              </label>
+
+              {expressPickup && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  {[15, 30, 60, 90, 120].map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setExpressMinutes(m)}
+                      className={`h-7 px-2.5 rounded-md border text-[11px] font-bold cursor-pointer ${
+                        expressMinutes === m
+                          ? "bg-[#146c60] text-white border-[#146c60]"
+                          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      {m} phút
+                    </button>
+                  ))}
+                  <div className="inline-flex items-center gap-1 ml-1">
+                    <input
+                      type="number"
+                      min={5}
+                      max={480}
+                      value={expressMinutes}
+                      onChange={(e) => setExpressMinutes(Math.max(5, Number(e.target.value) || 5))}
+                      className="w-16 h-7 px-2 rounded-md border border-slate-200 bg-white text-[11px] font-bold text-center"
+                    />
+                    <span className="text-[11px] text-slate-500">phút</span>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div>
@@ -637,12 +754,50 @@ export default function IntakePage() {
         {/* RIGHT COLUMN */}
         <div className="lg:col-span-5 space-y-4">
           <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3">
-            <h2 className="text-sm font-extrabold text-slate-900">
-              4. Ngoại quan & Ảnh bằng chứng *
-            </h2>
-            <DeviceWireframePin />
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-extrabold text-slate-900">
+                4. Ngoại quan & Ảnh bằng chứng *
+              </h2>
+              <span className="px-2 py-0.5 rounded bg-teal-50 text-[#146c60] text-[10px] font-bold">
+                {activeDeviceType}
+              </span>
+            </div>
+            <DeviceWireframePin deviceType={activeDeviceType} />
+
+            <div className="space-y-1.5 pt-1">
+              <div className="text-[11px] font-bold text-slate-700">
+                Đánh giá ngoại quan theo bộ phận
+              </div>
+              <div className="space-y-1.5">
+                {exteriorParts.map((part) => {
+                  const currentStatus = partConditions[part] || "Bình thường";
+                  return (
+                    <div
+                      key={part}
+                      className="flex items-center justify-between gap-2 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5"
+                    >
+                      <span className="font-semibold text-slate-700 truncate">{part}</span>
+                      <select
+                        value={currentStatus}
+                        onChange={(e) =>
+                          setPartConditions((prev) => ({ ...prev, [part]: e.target.value }))
+                        }
+                        className="h-7 px-2 rounded border border-slate-200 bg-white text-[11px] font-bold text-slate-700"
+                      >
+                        {CONDITION_STATUSES.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Ghi chú tình trạng ngoại quan</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Ghi chú ngoại quan bổ sung</label>
               <textarea
                 rows={2}
                 value={condition}
@@ -681,18 +836,32 @@ export default function IntakePage() {
               </div>
 
               {previews.length > 0 && (
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {previews.map((p, idx) => (
-                    <div key={p.url} className="relative group rounded-lg overflow-hidden border border-slate-200 aspect-square bg-slate-100">
-                      <img src={p.url} alt={p.name} className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => setFiles((prev) => prev.filter((_, i) => i !== idx))}
-                        className="absolute top-1 right-1 p-1 rounded bg-slate-900/70 text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                        title="Xóa ảnh"
+                    <div key={p.url} className="rounded-lg overflow-hidden border border-slate-200 bg-slate-50 flex flex-col">
+                      <div className="relative group aspect-video bg-slate-100">
+                        <img src={p.url} alt={p.name} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setFiles((prev) => prev.filter((_, i) => i !== idx))}
+                          className="absolute top-1 right-1 p-1 rounded bg-slate-900/70 text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          title="Xóa ảnh"
+                        >
+                          <Trash2 size={11} />
+                        </button>
+                      </div>
+                      <select
+                        value={fileTags[idx] || ""}
+                        onChange={(e) => setFileTags((prev) => ({ ...prev, [idx]: e.target.value }))}
+                        className="w-full h-7 px-1.5 text-[10px] font-bold text-slate-700 bg-white border-t border-slate-200 focus:outline-none"
                       >
-                        <Trash2 size={11} />
-                      </button>
+                        <option value="">-- Gán bộ phận --</option>
+                        {exteriorParts.map((part) => (
+                          <option key={part} value={part}>
+                            {part}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   ))}
                 </div>
@@ -745,6 +914,12 @@ export default function IntakePage() {
             </div>
           </div>
         </div>
+      )}
+      {receiptOpen && (
+        <IntakeReceiptModal
+          data={receiptData}
+          onClose={() => setReceiptOpen(false)}
+        />
       )}
     </div>
   );

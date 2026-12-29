@@ -1,707 +1,466 @@
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
-  ArrowRightLeft,
-  Building2,
-  CheckCircle2,
+  AlertTriangle,
+  Edit2,
   Package,
+  PackagePlus,
   Plus,
+  RefreshCw,
   Search,
-  Truck,
+  Trash2,
   X,
 } from "lucide-react";
-
-type StockLevel = "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK";
-type TransferStatus = "PENDING" | "IN_TRANSIT" | "RECEIVED";
-
-interface InventorySkuItem {
-  id: string;
-  sku: string;
-  name: string;
-  category: "Màn hình" | "Pin" | "Linh kiện / Bo mạch";
-  branchName: string;
-  onHand: number;
-  minStock: number;
-  unitPrice: number;
-  status: StockLevel;
-}
-
-interface TransferOrder {
-  id: string;
-  code: string;
-  sku: string;
-  partName: string;
-  fromBranch: string;
-  toBranch: string;
-  quantity: number;
-  status: TransferStatus;
-  createdAt: string;
-  createdBy: string;
-}
-
-const BRANCH_LIST = [
-  "Chi nhánh Cầu Giấy (Master Hub)",
-  "Chi nhánh Hà Đông",
-  "Chi nhánh Đống Đa",
-  "Chi nhánh Thanh Xuân",
-];
-
-const INITIAL_INVENTORY: InventorySkuItem[] = [
-  {
-    id: "inv-1",
-    sku: "LCD-IP13-OLED",
-    name: "Màn hình OLED iPhone 13 chính hãng",
-    category: "Màn hình",
-    branchName: "Chi nhánh Cầu Giấy (Master Hub)",
-    onHand: 18,
-    minStock: 8,
-    unitPrice: 2350000,
-    status: "IN_STOCK",
-  },
-  {
-    id: "inv-2",
-    sku: "LCD-IP13-OLED-HD",
-    name: "Màn hình OLED iPhone 13 chính hãng",
-    category: "Màn hình",
-    branchName: "Chi nhánh Hà Đông",
-    onHand: 3,
-    minStock: 6,
-    unitPrice: 2350000,
-    status: "LOW_STOCK",
-  },
-  {
-    id: "inv-3",
-    sku: "BAT-MBP-M2-14",
-    name: "Pin zin MacBook Pro M2 14\"",
-    category: "Pin",
-    branchName: "Chi nhánh Cầu Giấy (Master Hub)",
-    onHand: 11,
-    minStock: 5,
-    unitPrice: 2850000,
-    status: "IN_STOCK",
-  },
-  {
-    id: "inv-4",
-    sku: "LCD-MBA-M1-13",
-    name: "Cụm màn hình LCD MacBook Air M1 13\"",
-    category: "Màn hình",
-    branchName: "Chi nhánh Hà Đông",
-    onHand: 0,
-    minStock: 4,
-    unitPrice: 5400000,
-    status: "OUT_OF_STOCK",
-  },
-  {
-    id: "inv-5",
-    sku: "CHG-S24U-USBC",
-    name: "Cụm chân sạc USB-C Galaxy S24 Ultra",
-    category: "Linh kiện / Bo mạch",
-    branchName: "Chi nhánh Đống Đa",
-    onHand: 2,
-    minStock: 5,
-    unitPrice: 620000,
-    status: "LOW_STOCK",
-  },
-  {
-    id: "inv-6",
-    sku: "BAT-IP15P-OEM",
-    name: "Pin chuẩn iPhone 15 Pro",
-    category: "Pin",
-    branchName: "Chi nhánh Thanh Xuân",
-    onHand: 2,
-    minStock: 5,
-    unitPrice: 1250000,
-    status: "LOW_STOCK",
-  },
-];
-
-const INITIAL_TRANSFERS: TransferOrder[] = [
-  {
-    id: "tr-1",
-    code: "DC-2026-0084",
-    sku: "LCD-MBA-M1-13",
-    partName: "Cụm màn hình LCD MacBook Air M1 13\"",
-    fromBranch: "Chi nhánh Cầu Giấy (Master Hub)",
-    toBranch: "Chi nhánh Hà Đông",
-    quantity: 3,
-    status: "PENDING",
-    createdAt: "17/12/2026 10:45",
-    createdBy: "Đào Xuân Khánh",
-  },
-  {
-    id: "tr-2",
-    code: "DC-2026-0081",
-    sku: "BAT-IP15P-OEM",
-    partName: "Pin chuẩn iPhone 15 Pro",
-    fromBranch: "Chi nhánh Cầu Giấy (Master Hub)",
-    toBranch: "Chi nhánh Thanh Xuân",
-    quantity: 5,
-    status: "IN_TRANSIT",
-    createdAt: "17/12/2026 08:20",
-    createdBy: "Lê Thu Hà",
-  },
-  {
-    id: "tr-3",
-    code: "DC-2026-0076",
-    sku: "LCD-IP13-OLED",
-    partName: "Màn hình OLED iPhone 13 chính hãng",
-    fromBranch: "Chi nhánh Cầu Giấy (Master Hub)",
-    toBranch: "Chi nhánh Đống Đa",
-    quantity: 6,
-    status: "RECEIVED",
-    createdAt: "15/12/2026 16:10",
-    createdBy: "Trần Minh Đức",
-  },
-];
-
-function formatVnd(amount: number) {
-  return amount.toLocaleString("vi-VN") + " đ";
-}
-
-function renderStockBadge(status: StockLevel) {
-  if (status === "IN_STOCK") {
-    return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-        Đủ tồn
-      </span>
-    );
-  }
-  if (status === "LOW_STOCK") {
-    return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-amber-50 text-[#c84b11] border border-amber-200 whitespace-nowrap">
-        Sắp hết
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-red-50 text-red-700 border border-red-200 whitespace-nowrap">
-      Hết hàng
-    </span>
-  );
-}
-
-function renderTransferBadge(status: TransferStatus) {
-  if (status === "RECEIVED") {
-    return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-        <CheckCircle2 size={12} /> Đã nhập trạm
-      </span>
-    );
-  }
-  if (status === "IN_TRANSIT") {
-    return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap">
-        <Truck size={12} /> Đang giao liên trạm
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-[#c84b11] border border-amber-200 whitespace-nowrap">
-      Chờ duyệt xuất
-    </span>
-  );
-}
+import {
+  createPart,
+  deletePart,
+  listParts,
+  receiveStock,
+  updatePart,
+} from "../../api/inventory";
+import type { Part } from "../../api/types";
+import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 
 export default function InventoryTransferPage() {
-  const [activeTab, setActiveTab] = useState<"STOCK" | "TRANSFERS">("STOCK");
-  const [inventory] = useState<InventorySkuItem[]>(INITIAL_INVENTORY);
-  const [transfers, setTransfers] = useState<TransferOrder[]>(INITIAL_TRANSFERS);
+  const [parts, setParts] = useState<Part[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 3000);
+  const [lowStockOnly, setLowStockOnly] = useState(false);
 
-  const [keyword, setKeyword] = useState("");
-  const [branchFilter, setBranchFilter] = useState<string>("ALL");
-  const [stockFilter, setStockFilter] = useState<"ALL" | StockLevel>("ALL");
-  const [showTransferModal, setShowTransferModal] = useState(false);
+  const [partModalOpen, setPartModalOpen] = useState(false);
+  const [editingPart, setEditingPart] = useState<Part | null>(null);
+  const [sku, setSku] = useState("");
+  const [name, setName] = useState("");
+  const [compatibleModel, setCompatibleModel] = useState("");
+  const [unit, setUnit] = useState("cái");
+  const [unitPrice, setUnitPrice] = useState("0");
+  const [stockQuantity, setStockQuantity] = useState("0");
+  const [warrantyMonths, setWarrantyMonths] = useState("6");
+  const [submitting, setSubmitting] = useState(false);
 
-  // Form tạo phiếu điều chuyển
-  const [selectedSkuId, setSelectedSkuId] = useState<string>(INITIAL_INVENTORY[0].id);
-  const [fromBranch, setFromBranch] = useState<string>(BRANCH_LIST[0]);
-  const [toBranch, setToBranch] = useState<string>(BRANCH_LIST[1]);
-  const [quantity, setQuantity] = useState<string>("2");
-  const [formError, setFormError] = useState<string | null>(null);
+  const [stockModalPart, setStockModalPart] = useState<Part | null>(null);
+  const [stockInQty, setStockInQty] = useState("1");
+  const [stockInReason, setStockInReason] = useState("Nhập kho định kỳ");
 
-  const filteredInventory = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
-    return inventory.filter((item) => {
-      const matchBranch = branchFilter === "ALL" || item.branchName === branchFilter;
-      const matchStock = stockFilter === "ALL" || item.status === stockFilter;
-      const matchQuery =
-        !q ||
-        item.sku.toLowerCase().includes(q) ||
-        item.name.toLowerCase().includes(q) ||
-        item.branchName.toLowerCase().includes(q);
-      return matchBranch && matchStock && matchQuery;
-    });
-  }, [inventory, keyword, branchFilter, stockFilter]);
+  async function loadParts() {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await listParts();
+      setParts(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể tải danh sách linh kiện.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
-  const filteredTransfers = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
-    return transfers.filter((tr) => {
+  useEffect(() => {
+    void loadParts();
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
+    return parts.filter((p) => {
+      if (lowStockOnly && p.stockQuantity > 5) return false;
       if (!q) return true;
       return (
-        tr.code.toLowerCase().includes(q) ||
-        tr.sku.toLowerCase().includes(q) ||
-        tr.partName.toLowerCase().includes(q) ||
-        tr.fromBranch.toLowerCase().includes(q) ||
-        tr.toBranch.toLowerCase().includes(q)
+        p.sku.toLowerCase().includes(q) ||
+        p.name.toLowerCase().includes(q) ||
+        (p.compatibleModel ?? "").toLowerCase().includes(q)
       );
     });
-  }, [transfers, keyword]);
+  }, [parts, debouncedSearch, lowStockOnly]);
 
-  const summary = useMemo(() => {
-    const totalUnits = inventory.reduce((acc, i) => acc + i.onHand, 0);
-    const alertSkus = inventory.filter(
-      (i) => i.status === "LOW_STOCK" || i.status === "OUT_OF_STOCK",
-    ).length;
-    const pendingTransfers = transfers.filter((t) => t.status !== "RECEIVED").length;
-    const totalValue = inventory.reduce((acc, i) => acc + i.onHand * i.unitPrice, 0);
-    return { totalUnits, alertSkus, pendingTransfers, totalValue };
-  }, [inventory, transfers]);
-
-  function openTransferWithItem(item?: InventorySkuItem) {
-    setFormError(null);
-    if (item) {
-      setSelectedSkuId(item.id);
-      setFromBranch("Chi nhánh Cầu Giấy (Master Hub)");
-      setToBranch(item.branchName);
-    }
-    setQuantity("2");
-    setShowTransferModal(true);
+  function openCreate() {
+    setEditingPart(null);
+    setSku("");
+    setName("");
+    setCompatibleModel("");
+    setUnit("cái");
+    setUnitPrice("0");
+    setStockQuantity("0");
+    setWarrantyMonths("6");
+    setPartModalOpen(true);
   }
 
-  function handleAdvanceTransfer(orderId: string) {
-    setTransfers((prev) =>
-      prev.map((order) => {
-        if (order.id !== orderId) return order;
-        if (order.status === "PENDING") return { ...order, status: "IN_TRANSIT" };
-        if (order.status === "IN_TRANSIT") return { ...order, status: "RECEIVED" };
-        return order;
-      }),
-    );
+  function openEdit(p: Part) {
+    setEditingPart(p);
+    setSku(p.sku);
+    setName(p.name);
+    setCompatibleModel(p.compatibleModel ?? "");
+    setUnit(p.unit || "cái");
+    setUnitPrice(String(p.unitPrice));
+    setStockQuantity(String(p.stockQuantity));
+    setWarrantyMonths(String(p.warrantyMonths));
+    setPartModalOpen(true);
   }
 
-  function handleCreateTransfer(e: FormEvent<HTMLFormElement>) {
+  async function handleSavePart(e: FormEvent) {
     e.preventDefault();
-    setFormError(null);
-
-    const qty = Number(quantity);
-    if (!Number.isFinite(qty) || qty <= 0) {
-      setFormError("Số lượng điều chuyển phải lớn hơn 0.");
-      return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      if (editingPart) {
+        await updatePart(editingPart.id, {
+          name: name.trim(),
+          compatibleModel: compatibleModel.trim() || undefined,
+          unit: unit.trim() || "cái",
+          unitPrice: Number(unitPrice) || 0,
+          warrantyMonths: Number(warrantyMonths) || 0,
+        });
+      } else {
+        await createPart({
+          sku: sku.trim().toUpperCase(),
+          name: name.trim(),
+          compatibleModel: compatibleModel.trim() || undefined,
+          unit: unit.trim() || "cái",
+          unitPrice: Number(unitPrice) || 0,
+          stockQuantity: Number(stockQuantity) || 0,
+          warrantyMonths: Number(warrantyMonths) || 0,
+        });
+      }
+      setPartModalOpen(false);
+      await loadParts();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể lưu linh kiện.");
+    } finally {
+      setSubmitting(false);
     }
-    if (fromBranch === toBranch) {
-      setFormError("Trạm xuất kho và trạm nhận kho phải khác nhau.");
-      return;
+  }
+
+  async function handleStockIn(e: FormEvent) {
+    e.preventDefault();
+    if (!stockModalPart) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await receiveStock(
+        stockModalPart.id,
+        Math.max(1, Number(stockInQty) || 1),
+        stockInReason.trim() || "Nhập kho",
+      );
+      setStockModalPart(null);
+      await loadParts();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể nhập kho linh kiện.");
+    } finally {
+      setSubmitting(false);
     }
+  }
 
-    const chosenSku = inventory.find((i) => i.id === selectedSkuId) ?? inventory[0];
-    const newOrder: TransferOrder = {
-      id: `tr-${Date.now()}`,
-      code: `DC-2026-${String(85 + transfers.length).padStart(4, "0")}`,
-      sku: chosenSku.sku,
-      partName: chosenSku.name,
-      fromBranch,
-      toBranch,
-      quantity: qty,
-      status: "PENDING",
-      createdAt: "17/12/2026 14:10",
-      createdBy: "Đào Xuân Khánh",
-    };
-
-    setTransfers((prev) => [newOrder, ...prev]);
-    setShowTransferModal(false);
-    setActiveTab("TRANSFERS");
+  async function handleDelete(p: Part) {
+    if (!window.confirm(`Ngừng sử dụng linh kiện ${p.name} (${p.sku})?`)) return;
+    try {
+      await deletePart(p.id);
+      await loadParts();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể xóa linh kiện.");
+    }
   }
 
   return (
     <div className="space-y-4">
-      {/* KPI STRIP */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Tổng linh kiện khả dụng
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-lg bg-teal-50 text-[#146c60] flex items-center justify-center">
+            <Package size={18} />
           </div>
-          <div className="text-2xl font-extrabold text-slate-900 mt-1.5">
-            {summary.totalUnits} đơn vị
-          </div>
-          <div className="text-[11px] text-slate-500 mt-1">
-            Phân bổ across 4 trạm &amp; Master Hub
+          <div>
+            <h1 className="text-base font-extrabold text-slate-900">Kho & Nhập linh kiện ({parts.length} SKU)</h1>
+            <p className="text-xs text-slate-500">Quản lý danh mục linh kiện, nhập kho và theo dõi tồn kho tối thiểu</p>
           </div>
         </div>
-
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            SKU sắp hết / hết hàng (F11)
-          </div>
-          <div className="text-2xl font-extrabold text-[#c84b11] mt-1.5">
-            {summary.alertSkus} mã SKU
-          </div>
-          <div className="text-[11px] text-slate-500 mt-1">
-            Cần ưu tiên điều chuyển hoặc nhập bổ sung
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Phiếu điều chuyển đang chạy
-          </div>
-          <div className="text-2xl font-extrabold text-[#146c60] mt-1.5">
-            {summary.pendingTransfers} phiếu
-          </div>
-          <div className="text-[11px] text-emerald-700 font-semibold mt-1">
-            Chờ duyệt &amp; đang giao liên trạm
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Giá trị tồn kho ước tính
-          </div>
-          <div className="text-2xl font-extrabold text-slate-900 mt-1.5">
-            {formatVnd(summary.totalValue)}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-1">
-            Tính theo đơn giá linh kiện chuẩn
-          </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void loadParts()}
+            disabled={loading}
+            className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw size={13} className={loading ? "animate-spin" : ""} /> Làm mới
+          </button>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="h-9 px-4 rounded-lg bg-[#c84b11] hover:bg-[#b03f0c] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus size={14} /> Thêm linh kiện
+          </button>
         </div>
       </div>
 
-      {/* TABS + FILTER + CREATE TRANSFER BUTTON */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex p-1 rounded-lg bg-slate-100 border border-slate-200">
-            <button
-              type="button"
-              onClick={() => setActiveTab("STOCK")}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                activeTab === "STOCK"
-                  ? "bg-white text-[#146c60] shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Package size={14} />
-              Tồn kho theo trạm
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("TRANSFERS")}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                activeTab === "TRANSFERS"
-                  ? "bg-white text-[#146c60] shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <ArrowRightLeft size={14} />
-              Phiếu điều chuyển ({transfers.length})
-            </button>
-          </div>
+      {error && (
+        <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2">
+          <AlertTriangle size={14} />
+          <span>{error}</span>
+        </div>
+      )}
 
-          <div className="relative w-full sm:w-64">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="relative flex-1 max-w-sm">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Tìm mã SKU, tên linh kiện, mã phiếu..."
-              className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:bg-white focus:border-[#146c60] outline-none"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm theo SKU, tên linh kiện, model..."
+              className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-[#146c60]"
             />
           </div>
-
-          {activeTab === "STOCK" && (
-            <>
-              <select
-                value={branchFilter}
-                onChange={(e) => setBranchFilter(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 outline-none focus:border-[#146c60]"
-              >
-                <option value="ALL">Tất cả trạm</option>
-                {BRANCH_LIST.map((br) => (
-                  <option key={br} value={br}>
-                    {br}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={stockFilter}
-                onChange={(e) => setStockFilter(e.target.value as "ALL" | StockLevel)}
-                className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 outline-none focus:border-[#146c60]"
-              >
-                <option value="ALL">Mọi mức tồn</option>
-                <option value="IN_STOCK">Đủ tồn</option>
-                <option value="LOW_STOCK">Sắp hết</option>
-                <option value="OUT_OF_STOCK">Hết hàng</option>
-              </select>
-            </>
-          )}
+          <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={lowStockOnly}
+              onChange={(e) => setLowStockOnly(e.target.checked)}
+              className="w-4 h-4 accent-[#c84b11]"
+            />
+            <span>Chỉ hiện sắp hết hàng (≤ 5)</span>
+          </label>
         </div>
 
-        <button
-          type="button"
-          onClick={() => openTransferWithItem()}
-          className="h-9 px-3.5 rounded-lg bg-[#c84b11] hover:bg-[#b03f0c] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-2xs self-start lg:self-auto"
-        >
-          <Plus size={15} />
-          Tạo phiếu điều chuyển
-        </button>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                <th className="py-2.5 pr-3">SKU</th>
+                <th className="py-2.5 pr-3">Tên linh kiện</th>
+                <th className="py-2.5 pr-3">Model tương thích</th>
+                <th className="py-2.5 pr-3">Đơn giá</th>
+                <th className="py-2.5 pr-3">Tồn kho</th>
+                <th className="py-2.5 pr-3">Bảo hành</th>
+                <th className="py-2.5 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filtered.map((p) => (
+                <tr key={p.id} className="hover:bg-slate-50">
+                  <td className="py-2.5 pr-3 font-mono font-bold text-slate-800">{p.sku}</td>
+                  <td className="py-2.5 pr-3 font-semibold text-slate-900">{p.name}</td>
+                  <td className="py-2.5 pr-3 text-slate-600">{p.compatibleModel || "—"}</td>
+                  <td className="py-2.5 pr-3 font-bold text-slate-800">
+                    {p.unitPrice.toLocaleString("vi-VN")} đ
+                  </td>
+                  <td className="py-2.5 pr-3">
+                    <span
+                      className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                        p.stockQuantity <= 0
+                          ? "bg-rose-50 text-rose-700 border-rose-200"
+                          : p.stockQuantity <= 5
+                            ? "bg-amber-50 text-amber-800 border-amber-200"
+                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      }`}
+                    >
+                      {p.stockQuantity} {p.unit}
+                    </span>
+                  </td>
+                  <td className="py-2.5 pr-3 text-slate-600">{p.warrantyMonths} tháng</td>
+                  <td className="py-2.5 text-right space-x-1.5 whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStockModalPart(p);
+                        setStockInQty("1");
+                        setStockInReason("Nhập kho bổ sung");
+                      }}
+                      className="px-2 py-1 rounded-md bg-[#146c60] hover:bg-[#0f544b] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <PackagePlus size={12} /> Nhập kho
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEdit(p)}
+                      className="p-1.5 rounded-md border border-slate-200 hover:bg-slate-100 text-slate-700 cursor-pointer"
+                      title="Chỉnh sửa"
+                    >
+                      <Edit2 size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(p)}
+                      className="p-1.5 rounded-md border border-rose-200 hover:bg-rose-50 text-rose-600 cursor-pointer"
+                      title="Xóa"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-slate-500">
+                    {loading ? "Đang tải danh mục linh kiện..." : "Không tìm thấy linh kiện phù hợp."}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      {/* TAB 1: STOCK TABLE */}
-      {activeTab === "STOCK" && (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
-          <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="text-[12.5px] font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-              <Package size={15} className="text-[#146c60]" />
-              Danh mục linh kiện &amp; tồn kho liên trạm
-            </h2>
-            <span className="text-xs text-slate-500 font-semibold">
-              {filteredInventory.length} dòng tồn kho
-            </span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-[10.5px] font-bold uppercase text-slate-500">
-                  <th className="py-3 px-4">Mã SKU &amp; Linh kiện</th>
-                  <th className="py-3 px-3">Trạm / Kho</th>
-                  <th className="py-3 px-3 text-right">Tồn thực tế</th>
-                  <th className="py-3 px-3 text-right">Định mức tối thiểu</th>
-                  <th className="py-3 px-3 text-right">Đơn giá</th>
-                  <th className="py-3 px-3">Trạng thái</th>
-                  <th className="py-3 px-4 text-right">Điều chuyển</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredInventory.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3.5 px-4">
-                      <div className="font-extrabold text-slate-900">{item.name}</div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">
-                        <strong className="font-mono text-[#146c60]">{item.sku}</strong> •{" "}
-                        {item.category}
-                      </div>
-                    </td>
-
-                    <td className="py-3.5 px-3">
-                      <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium">
-                        <Building2 size={14} className="text-slate-400 shrink-0" />
-                        {item.branchName}
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-3 text-right font-extrabold text-slate-900">
-                      {item.onHand}
-                    </td>
-
-                    <td className="py-3.5 px-3 text-right text-slate-500">{item.minStock}</td>
-
-                    <td className="py-3.5 px-3 text-right font-semibold text-slate-700">
-                      {formatVnd(item.unitPrice)}
-                    </td>
-
-                    <td className="py-3.5 px-3">{renderStockBadge(item.status)}</td>
-
-                    <td className="py-3.5 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openTransferWithItem(item)}
-                        className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-[#146c60] hover:text-[#146c60] text-[11px] font-bold text-slate-700 cursor-pointer transition-colors"
-                      >
-                        Điều chuyển
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 2: TRANSFER ORDERS */}
-      {activeTab === "TRANSFERS" && (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
-          <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="text-[12.5px] font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-              <ArrowRightLeft size={15} className="text-[#146c60]" />
-              Danh sách phiếu điều chuyển linh kiện liên trạm
-            </h2>
-            <span className="text-xs text-slate-500 font-semibold">
-              {filteredTransfers.length} phiếu
-            </span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-[10.5px] font-bold uppercase text-slate-500">
-                  <th className="py-3 px-4">Mã phiếu &amp; Linh kiện</th>
-                  <th className="py-3 px-3">Tuyến điều chuyển</th>
-                  <th className="py-3 px-3 text-right">Số lượng</th>
-                  <th className="py-3 px-3">Trạng thái</th>
-                  <th className="py-3 px-3">Người tạo / Thời gian</th>
-                  <th className="py-3 px-4 text-right">Cập nhật</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredTransfers.map((order) => (
-                  <tr key={order.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3.5 px-4">
-                      <div className="font-mono text-[11px] font-extrabold text-[#146c60]">
-                        #{order.code}
-                      </div>
-                      <div className="font-bold text-slate-900 mt-0.5">{order.partName}</div>
-                      <div className="text-[11px] font-mono text-slate-500">{order.sku}</div>
-                    </td>
-
-                    <td className="py-3.5 px-3">
-                      <div className="font-semibold text-slate-800">{order.fromBranch}</div>
-                      <div className="text-[11px] text-[#146c60] font-bold">
-                        → {order.toBranch}
-                      </div>
-                    </td>
-
-                    <td className="py-3.5 px-3 text-right font-extrabold text-slate-900">
-                      {order.quantity}
-                    </td>
-
-                    <td className="py-3.5 px-3">{renderTransferBadge(order.status)}</td>
-
-                    <td className="py-3.5 px-3 text-slate-500">
-                      <div className="font-semibold text-slate-700">{order.createdBy}</div>
-                      <div className="text-[11px]">{order.createdAt}</div>
-                    </td>
-
-                    <td className="py-3.5 px-4 text-right">
-                      {order.status === "PENDING" && (
-                        <button
-                          type="button"
-                          onClick={() => handleAdvanceTransfer(order.id)}
-                          className="px-2.5 py-1 rounded-lg bg-[#146c60] hover:bg-[#10584e] text-white text-[11px] font-bold cursor-pointer"
-                        >
-                          Duyệt xuất kho
-                        </button>
-                      )}
-                      {order.status === "IN_TRANSIT" && (
-                        <button
-                          type="button"
-                          onClick={() => handleAdvanceTransfer(order.id)}
-                          className="px-2.5 py-1 rounded-lg bg-[#c84b11] hover:bg-[#b03f0c] text-white text-[11px] font-bold cursor-pointer"
-                        >
-                          Xác nhận nhận hàng
-                        </button>
-                      )}
-                      {order.status === "RECEIVED" && (
-                        <span className="text-[11px] font-semibold text-slate-400">
-                          Hoàn tất
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL TẠO PHIẾU ĐIỀU CHUYỂN */}
-      {showTransferModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
-              <h3 className="text-base font-extrabold text-slate-900">
-                Tạo phiếu điều chuyển linh kiện liên trạm
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowTransferModal(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-              >
-                <X size={18} />
+      {/* CREATE / EDIT PART MODAL */}
+      {partModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-slate-200 w-full max-w-md p-5 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-extrabold text-slate-900">
+                {editingPart ? "Cập nhật linh kiện" : "Thêm linh kiện mới"}
+              </h2>
+              <button type="button" onClick={() => setPartModalOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <X size={16} />
               </button>
             </div>
-
-            {formError && (
-              <div className="mb-3 p-3 rounded-lg bg-orange-50 border border-orange-200 text-xs font-semibold text-[#9a3412]">
-                {formError}
-              </div>
-            )}
-
-            <form onSubmit={handleCreateTransfer} className="space-y-3.5 text-xs" noValidate>
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Linh kiện / Mã SKU</label>
-                <select
-                  value={selectedSkuId}
-                  onChange={(e) => setSelectedSkuId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white focus:border-[#146c60] outline-none"
-                >
-                  {inventory.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      [{item.sku}] {item.name} — ({item.branchName}: tồn {item.onHand})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form onSubmit={(e) => void handleSavePart(e)} className="space-y-3 text-xs">
+              {!editingPart && (
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Trạm xuất kho</label>
-                  <select
-                    value={fromBranch}
-                    onChange={(e) => setFromBranch(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white focus:border-[#146c60] outline-none"
-                  >
-                    {BRANCH_LIST.map((br) => (
-                      <option key={br} value={br}>
-                        {br}
-                      </option>
-                    ))}
-                  </select>
+                  <label className="block font-bold text-slate-700 mb-1">Mã SKU *</label>
+                  <input
+                    required
+                    value={sku}
+                    onChange={(e) => setSku(e.target.value)}
+                    placeholder="VD: PIN-IP15P"
+                    className="w-full h-9 px-3 rounded-lg border border-slate-200 font-mono"
+                  />
                 </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Trạm nhận kho</label>
-                  <select
-                    value={toBranch}
-                    onChange={(e) => setToBranch(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white focus:border-[#146c60] outline-none"
-                  >
-                    {BRANCH_LIST.map((br) => (
-                      <option key={br} value={br}>
-                        {br}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
+              )}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Số lượng điều chuyển *</label>
+                <label className="block font-bold text-slate-700 mb-1">Tên linh kiện *</label>
                 <input
-                  type="number"
-                  min={1}
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-300 focus:border-[#146c60] outline-none"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full h-9 px-3 rounded-lg border border-slate-200"
                 />
               </div>
-
-              <div className="pt-2 flex justify-end gap-2">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Model tương thích</label>
+                <input
+                  value={compatibleModel}
+                  onChange={(e) => setCompatibleModel(e.target.value)}
+                  placeholder="VD: iPhone 15 Pro"
+                  className="w-full h-9 px-3 rounded-lg border border-slate-200"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Đơn giá (VNĐ) *</label>
+                  <input
+                    required
+                    type="number"
+                    min={0}
+                    value={unitPrice}
+                    onChange={(e) => setUnitPrice(e.target.value)}
+                    className="w-full h-9 px-3 rounded-lg border border-slate-200"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Đơn vị</label>
+                  <input
+                    value={unit}
+                    onChange={(e) => setUnit(e.target.value)}
+                    className="w-full h-9 px-3 rounded-lg border border-slate-200"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {!editingPart && (
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Tồn kho ban đầu</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={stockQuantity}
+                      onChange={(e) => setStockQuantity(e.target.value)}
+                      className="w-full h-9 px-3 rounded-lg border border-slate-200"
+                    />
+                  </div>
+                )}
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Bảo hành (tháng)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={warrantyMonths}
+                    onChange={(e) => setWarrantyMonths(e.target.value)}
+                    className="w-full h-9 px-3 rounded-lg border border-slate-200"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowTransferModal(false)}
-                  className="h-9 px-4 rounded-lg border border-slate-300 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  onClick={() => setPartModalOpen(false)}
+                  className="h-9 px-4 rounded-lg border border-slate-200 font-bold text-slate-700 cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="h-9 px-4 rounded-lg bg-[#146c60] hover:bg-[#10584e] font-bold text-white cursor-pointer"
+                  disabled={submitting}
+                  className="h-9 px-4 rounded-lg bg-[#146c60] hover:bg-[#0f544b] text-white font-bold cursor-pointer disabled:opacity-50"
                 >
-                  Tạo phiếu điều chuyển
+                  {submitting ? "Đang lưu..." : editingPart ? "Lưu thay đổi" : "Tạo linh kiện"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* STOCK IN MODAL */}
+      {stockModalPart && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-slate-200 w-full max-w-sm p-5 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-extrabold text-slate-900">
+                Nhập kho: {stockModalPart.sku}
+              </h2>
+              <button type="button" onClick={() => setStockModalPart(null)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <X size={16} />
+              </button>
+            </div>
+            <form onSubmit={(e) => void handleStockIn(e)} className="space-y-3 text-xs">
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div className="font-bold text-slate-800">{stockModalPart.name}</div>
+                <div className="text-slate-500 mt-0.5">
+                  Tồn hiện tại: <strong>{stockModalPart.stockQuantity} {stockModalPart.unit}</strong>
+                </div>
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Số lượng nhập thêm *</label>
+                <input
+                  required
+                  type="number"
+                  min={1}
+                  value={stockInQty}
+                  onChange={(e) => setStockInQty(e.target.value)}
+                  className="w-full h-9 px-3 rounded-lg border border-slate-200"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Lý do nhập kho</label>
+                <input
+                  value={stockInReason}
+                  onChange={(e) => setStockInReason(e.target.value)}
+                  className="w-full h-9 px-3 rounded-lg border border-slate-200"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setStockModalPart(null)}
+                  className="h-9 px-4 rounded-lg border border-slate-200 font-bold text-slate-700 cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="h-9 px-4 rounded-lg bg-[#146c60] hover:bg-[#0f544b] text-white font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {submitting ? "Đang nhập..." : "Xác nhận nhập kho"}
                 </button>
               </div>
             </form>

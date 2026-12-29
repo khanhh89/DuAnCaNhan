@@ -1,4 +1,4 @@
-import { apiGet, apiPost, type EntityId, type Part, type PartUsage } from "./types";
+import { apiDelete, apiGet, apiPost, apiPut, type EntityId, type Part, type PartUsage } from "./types";
 
 export type PartInput = {
   sku: string;
@@ -16,6 +16,14 @@ export function listParts(): Promise<Part[]> {
 
 export function createPart(input: PartInput): Promise<Part> {
   return apiPost("/parts", input);
+}
+
+export function updatePart(id: EntityId, input: Partial<Omit<PartInput, "sku" | "stockQuantity">>): Promise<Part> {
+  return apiPut(`/parts/${id}`, input);
+}
+
+export function deletePart(id: EntityId): Promise<void> {
+  return apiDelete(`/parts/${id}`);
 }
 
 export function receiveStock(id: EntityId, quantity: number, reason: string): Promise<Part> {
