@@ -393,19 +393,6 @@ export default function LookupPage() {
               Tra cứu tiến độ
             </button>
 
-            <button
-              type="button"
-              onClick={() => switchLookupMode("WARRANTY")}
-              className={`px-3.5 py-1.5 rounded-full text-[13.5px] transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
-                mode === "WARRANTY"
-                  ? "font-bold text-[#146c60] border-[1.5px] border-[#146c60]"
-                  : "font-semibold text-slate-600 hover:text-[#146c60]"
-              }`}
-            >
-              {mode === "WARRANTY" && <span className="w-1.5 h-1.5 rounded-full bg-[#146c60]" />}
-              Kiểm tra bảo hành
-            </button>
-
             <Link
               to="/#bang-gia-chi-tiet"
               className="px-3.5 py-1.5 rounded-full text-[13.5px] font-semibold text-slate-600 hover:text-[#146c60] transition-colors whitespace-nowrap"

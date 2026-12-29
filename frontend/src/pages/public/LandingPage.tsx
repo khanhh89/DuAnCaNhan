@@ -17,7 +17,6 @@ import {
   PenTool,
   Phone,
   QrCode,
-  Search,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -25,9 +24,9 @@ import {
   Tablet,
   Video,
   Wrench,
-  X,
 } from "lucide-react";
 import { useToast } from "../../context/ToastContext";
+import QrScannerModal from "../../components/QrScannerModal";
 
 const fadeUpVariants: Variants = {
   hidden: { opacity: 0, y: 18 },
@@ -246,6 +245,7 @@ export default function LandingPage() {
 
   const [bookingNamePhone, setBookingNamePhone] = useState("");
   const [bookingDevice, setBookingDevice] = useState("");
+  const [selectedMapAddress, setSelectedMapAddress] = useState("124 Nguyễn Trãi, Hà Đông, Hà Nội");
   const [bookingBranch, setBookingBranch] = useState("");
 
   const [priceCategory, setPriceCategory] = useState<DeviceCategory>("SMARTPHONE");
@@ -388,36 +388,6 @@ export default function LandingPage() {
                 Tra cứu tiến độ
               </span>
             </Link>
-
-            <button
-              type="button"
-              onClick={() => {
-                setActiveNav("warranty");
-                setLookupMode("WARRANTY");
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              className="relative px-3.5 py-1.5 rounded-full text-[13.5px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-            >
-              {activeNav === "warranty" && (
-                <motion.span
-                  layoutId="navbar-active-pill"
-                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full border-[1.5px] border-[#146c60]"
-                />
-              )}
-              <span
-                className={`relative z-10 inline-flex items-center gap-1.5 ${
-                  activeNav === "warranty"
-                    ? "font-bold text-[#146c60]"
-                    : "text-slate-600 hover:text-[#146c60]"
-                }`}
-              >
-                {activeNav === "warranty" && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#146c60]" />
-                )}
-                Kiểm tra bảo hành
-              </span>
-            </button>
 
             <button
               type="button"
@@ -919,8 +889,16 @@ export default function LandingPage() {
                 </div>
 
                 <div className="grid grid-cols-12 gap-3 items-center">
-                  <div className="col-span-7 space-y-3 text-xs leading-relaxed">
-                    <div className="flex items-start gap-2">
+                  <div className="col-span-7 space-y-2.5 text-xs leading-relaxed">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMapAddress("124 Nguyễn Trãi, Hà Đông, Hà Nội")}
+                      className={`w-full text-left p-2 rounded-lg border transition-colors cursor-pointer flex items-start gap-2 ${
+                        selectedMapAddress === "124 Nguyễn Trãi, Hà Đông, Hà Nội"
+                          ? "bg-teal-50/70 border-[#146c60]/40"
+                          : "border-transparent hover:bg-slate-50"
+                      }`}
+                    >
                       <MapPin size={15} className="text-[#146c60] shrink-0 mt-0.5" />
                       <div>
                         <strong className="text-slate-900 block">Chi nhánh 1:</strong>
@@ -931,9 +909,17 @@ export default function LandingPage() {
                           (Hotline: 1900 6868)
                         </span>
                       </div>
-                    </div>
+                    </button>
 
-                    <div className="flex items-start gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMapAddress("85 Cầu Giấy, Quan Hoa, Cầu Giấy, Hà Nội")}
+                      className={`w-full text-left p-2 rounded-lg border transition-colors cursor-pointer flex items-start gap-2 ${
+                        selectedMapAddress === "85 Cầu Giấy, Quan Hoa, Cầu Giấy, Hà Nội"
+                          ? "bg-orange-50/70 border-[#c84b11]/40"
+                          : "border-transparent hover:bg-slate-50"
+                      }`}
+                    >
                       <MapPin size={15} className="text-[#c84b11] shrink-0 mt-0.5" />
                       <div>
                         <strong className="text-slate-900 block">Chi nhánh 2:</strong>
@@ -944,26 +930,17 @@ export default function LandingPage() {
                           (Hotline: 1900 6868)
                         </span>
                       </div>
-                    </div>
+                    </button>
                   </div>
 
-                  <div className="col-span-5 h-32 rounded-xl bg-gradient-to-br from-teal-100/70 via-emerald-50 to-sky-100/70 border border-teal-200 relative overflow-hidden p-2.5 flex flex-col justify-between">
-                    <div
-                      className="absolute inset-0 opacity-35"
-                      style={{
-                        backgroundImage:
-                          "radial-gradient(#146c60 1px, transparent 1px), linear-gradient(to right, #99f6e4 1px, transparent 1px)",
-                        backgroundSize: "16px 16px, 32px 32px",
-                      }}
+                  <div className="col-span-5 h-36 rounded-xl border border-teal-200 relative overflow-hidden bg-slate-100">
+                    <iframe
+                      title={`Google Map - ${selectedMapAddress}`}
+                      src={`https://maps.google.com/maps?q=${encodeURIComponent(selectedMapAddress)}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+                      className="w-full h-full border-0"
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
                     />
-                    <div className="relative z-10 flex items-center gap-1.5 bg-white px-2 py-1 rounded-md shadow-xs border border-orange-200 w-fit">
-                      <span className="w-2 h-2 rounded-full bg-[#c84b11] animate-ping" />
-                      <span className="text-[10px] font-bold text-slate-800">Cầu Giấy</span>
-                    </div>
-                    <div className="relative z-10 self-end flex items-center gap-1.5 bg-white px-2 py-1 rounded-md shadow-xs border border-teal-200 w-fit">
-                      <span className="w-2 h-2 rounded-full bg-[#146c60]" />
-                      <span className="text-[10px] font-bold text-slate-800">Hà Đông</span>
-                    </div>
                   </div>
                 </div>
               </div>
@@ -1286,62 +1263,27 @@ export default function LandingPage() {
       </footer>
 
       {/* ==================== MODAL QUÉT MÃ QR HỘ CHIẾU ==================== */}
-      <AnimatePresence>
-        {showQrScanner && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-300"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2 font-extrabold text-slate-900 text-base">
-                  <QrCode size={18} className="text-[#146c60]" />
-                  Quét mã QR Hộ chiếu / Biên nhận
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowQrScanner(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div className="aspect-square rounded-2xl bg-slate-900 relative overflow-hidden flex flex-col items-center justify-center p-6 text-center mb-4">
-                <div className="w-44 h-44 border-2 border-teal-400 rounded-2xl relative flex items-center justify-center">
-                  <motion.div
-                    animate={{ y: [-70, 70, -70] }}
-                    transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-                    className="w-40 h-0.5 bg-teal-400 shadow-[0_0_12px_#2dd4bf]"
-                  />
-                  <Search size={28} className="text-teal-300/70" />
-                </div>
-                <p className="text-xs text-slate-300 mt-4">
-                  Đưa mã QR trên biên nhận hoặc tem dán sau lưng máy vào khung quét
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowQrScanner(false);
-                  navigate("/tra-cuu");
-                }}
-                className="w-full h-10 rounded-xl rh-btn-teal text-white font-bold text-xs cursor-pointer"
-              >
-                Chuyển sang nhập mã thủ công
-              </button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <QrScannerModal
+        open={showQrScanner}
+        onClose={() => setShowQrScanner(false)}
+        onDetected={(res) => {
+          setShowQrScanner(false);
+          if (res.ticketCode) {
+            setTicketCode(res.ticketCode);
+            if (res.phoneLast4) setPhoneLast4(res.phoneLast4);
+            toast.success("Đã quét mã QR", `Mã phiếu: ${res.ticketCode}`);
+            navigate(
+              `/tra-cuu?ticket=${encodeURIComponent(res.ticketCode)}${
+                res.phoneLast4 ? `&phone=${encodeURIComponent(res.phoneLast4)}` : ""
+              }`,
+            );
+          }
+        }}
+        onManualFallback={() => {
+          setShowQrScanner(false);
+          navigate("/tra-cuu");
+        }}
+      />
     </div>
   );
 }

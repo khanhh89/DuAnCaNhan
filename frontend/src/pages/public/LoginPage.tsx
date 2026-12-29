@@ -2,7 +2,6 @@ import { FormEvent, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Building2,
@@ -51,7 +50,8 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [usernameError, setUsernameError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   if (auth?.user) {
     return <Navigate to="/staff" replace />;
@@ -59,21 +59,20 @@ export default function LoginPage() {
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setErrorMsg(null);
+    setUsernameError(null);
+    setPasswordError(null);
 
     const cleanUser = username.trim();
+    let hasError = false;
     if (!cleanUser) {
-      const msg = "Vui lòng nhập tên đăng nhập hoặc email công việc.";
-      setErrorMsg(msg);
-      toast.error("Thiếu thông tin", msg);
-      return;
+      setUsernameError("Vui lòng nhập tên đăng nhập hoặc email công việc.");
+      hasError = true;
     }
     if (!password) {
-      const msg = "Vui lòng nhập mật khẩu đăng nhập.";
-      setErrorMsg(msg);
-      toast.error("Thiếu thông tin", msg);
-      return;
+      setPasswordError("Vui lòng nhập mật khẩu đăng nhập.");
+      hasError = true;
     }
+    if (hasError) return;
 
     setIsSubmitting(true);
     try {
@@ -112,7 +111,6 @@ export default function LoginPage() {
           (response.status === 401 || response.status === 403
             ? "Tài khoản hoặc mật khẩu không chính xác."
             : "Đăng nhập thất bại. Vui lòng kiểm tra lại kết nối máy chủ.");
-        setErrorMsg(message);
         toast.error("Đăng nhập thất bại", message);
         return;
       }
@@ -145,7 +143,6 @@ export default function LoginPage() {
         err instanceof Error && err.message
           ? err.message
           : "Không thể kết nối đến máy chủ xác thực. Vui lòng thử lại sau.";
-      setErrorMsg(message);
       toast.error("Đăng nhập thất bại", message);
     } finally {
       setIsSubmitting(false);
@@ -272,14 +269,6 @@ export default function LoginPage() {
                   </p>
                 </div>
 
-                {/* Error Alert */}
-                {errorMsg && (
-                  <div className="mb-4 p-3.5 rounded-xl bg-orange-50 border border-orange-300 flex items-start gap-2.5 text-xs text-[#9a3412]">
-                    <AlertCircle size={16} className="text-[#c84b11] shrink-0 mt-0.5" />
-                    <span className="font-semibold leading-relaxed">{errorMsg}</span>
-                  </div>
-                )}
-
                 <form onSubmit={handleLogin} noValidate className="space-y-4">
                   {/* Username / Email */}
                   <div>
@@ -299,11 +288,21 @@ export default function LoginPage() {
                         type="text"
                         autoComplete="username"
                         value={username}
-                        onChange={(e) => setUsername(e.target.value)}
+                        onChange={(e) => {
+                          setUsername(e.target.value);
+                          if (usernameError) setUsernameError(null);
+                        }}
                         placeholder="Ví dụ: admin hoặc nam.ktv@repairhub.vn"
-                        className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#146c60] focus:ring-3 focus:ring-[#146c60]/15 outline-none transition-all"
+                        className={`w-full h-11 pl-10 pr-3.5 rounded-xl border bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:ring-3 outline-none transition-all ${
+                          usernameError
+                            ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/15"
+                            : "border-slate-300 focus:border-[#146c60] focus:ring-[#146c60]/15"
+                        }`}
                       />
                     </div>
+                    {usernameError && (
+                      <p className="mt-1.5 text-[11.5px] font-semibold text-rose-600">{usernameError}</p>
+                    )}
                   </div>
 
                   {/* Password */}
@@ -339,9 +338,16 @@ export default function LoginPage() {
                         type={showPassword ? "text" : "password"}
                         autoComplete="current-password"
                         value={password}
-                        onChange={(e) => setPassword(e.target.value)}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          if (passwordError) setPasswordError(null);
+                        }}
                         placeholder="Nhập mật khẩu..."
-                        className="w-full h-11 pl-10 pr-11 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#146c60] focus:ring-3 focus:ring-[#146c60]/15 outline-none transition-all"
+                        className={`w-full h-11 pl-10 pr-11 rounded-xl border bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:ring-3 outline-none transition-all ${
+                          passwordError
+                            ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/15"
+                            : "border-slate-300 focus:border-[#146c60] focus:ring-[#146c60]/15"
+                        }`}
                       />
                       <button
                         type="button"
@@ -352,6 +358,9 @@ export default function LoginPage() {
                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
                     </div>
+                    {passwordError && (
+                      <p className="mt-1.5 text-[11.5px] font-semibold text-rose-600">{passwordError}</p>
+                    )}
                   </div>
 
                   {/* Remember Me */}
