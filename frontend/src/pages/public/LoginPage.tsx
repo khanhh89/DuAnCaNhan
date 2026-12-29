@@ -63,11 +63,15 @@ export default function LoginPage() {
 
     const cleanUser = username.trim();
     if (!cleanUser) {
-      setErrorMsg("Vui lòng nhập tên đăng nhập hoặc email công việc.");
+      const msg = "Vui lòng nhập tên đăng nhập hoặc email công việc.";
+      setErrorMsg(msg);
+      toast.error("Thiếu thông tin", msg);
       return;
     }
     if (!password) {
-      setErrorMsg("Vui lòng nhập mật khẩu đăng nhập.");
+      const msg = "Vui lòng nhập mật khẩu đăng nhập.";
+      setErrorMsg(msg);
+      toast.error("Thiếu thông tin", msg);
       return;
     }
 
@@ -109,6 +113,7 @@ export default function LoginPage() {
             ? "Tài khoản hoặc mật khẩu không chính xác."
             : "Đăng nhập thất bại. Vui lòng kiểm tra lại kết nối máy chủ.");
         setErrorMsg(message);
+        toast.error("Đăng nhập thất bại", message);
         return;
       }
 
@@ -141,6 +146,7 @@ export default function LoginPage() {
           ? err.message
           : "Không thể kết nối đến máy chủ xác thực. Vui lòng thử lại sau.";
       setErrorMsg(message);
+      toast.error("Đăng nhập thất bại", message);
     } finally {
       setIsSubmitting(false);
     }

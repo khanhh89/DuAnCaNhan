@@ -52,6 +52,16 @@ public class RepairTicket extends BaseEntity {
     public String internalNote;
     @Column(name = "public_tracking_token", unique = true)
     public String publicTrackingToken;
+    @Column(name = "estimated_cost", nullable = false)
+    public java.math.BigDecimal estimatedCost = java.math.BigDecimal.ZERO;
+    @Column(name = "final_cost", nullable = false)
+    public java.math.BigDecimal finalCost = java.math.BigDecimal.ZERO;
+    @Column(name = "last_activity_at", nullable = false)
+    public Instant lastActivityAt = Instant.now();
+    @Column(name = "is_warranty_repair", nullable = false)
+    public boolean warrantyRepair = false;
+    @Column(name = "before_after_verified", nullable = false)
+    public boolean beforeAfterVerified = false;
     @Column(nullable = false)
     public boolean active = true;
 }

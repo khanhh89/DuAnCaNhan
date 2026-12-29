@@ -87,6 +87,38 @@ public class TicketController {
         return ApiResponse.ok(tickets.addEvidence(id, r, current.get().id));
     }
 
+    @GetMapping("/technicians/workload")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','RECEPTIONIST')")
+    public ApiResponse<List<Map<String, Object>>> techniciansWorkload() {
+        return ApiResponse.ok(tickets.techniciansWorkload());
+    }
+
+    @PostMapping("/tickets/{id}/notes")
+    public ApiResponse<TicketNote> addNote(@PathVariable UUID id, @Valid @RequestBody Requests.NoteInput r) {
+        return ApiResponse.ok(tickets.addNote(id, r, current.get().id));
+    }
+
+    @GetMapping("/tickets/{id}/notes")
+    public ApiResponse<List<TicketNote>> notes(@PathVariable UUID id) {
+        return ApiResponse.ok(tickets.notes(id));
+    }
+
+    @GetMapping("/tickets/{id}/cost-summary")
+    public ApiResponse<Map<String, Object>> costSummary(@PathVariable UUID id) {
+        return ApiResponse.ok(tickets.costSummary(id));
+    }
+
+    @DeleteMapping("/tickets/{id}/evidence/{evidenceId}")
+    public ApiResponse<Void> deleteEvidence(@PathVariable UUID id, @PathVariable UUID evidenceId) {
+        tickets.deleteEvidence(id, evidenceId, current.get().id);
+        return ApiResponse.ok(null);
+    }
+
+    @GetMapping("/tickets/{id}/evidence/comparison")
+    public ApiResponse<Map<String, Object>> evidenceComparison(@PathVariable UUID id) {
+        return ApiResponse.ok(tickets.evidenceComparison(id));
+    }
+
     @GetMapping("/tickets/{id}/evidence")
     @PreAuthorize("hasAnyRole('ADMIN','MANAGER','RECEPTIONIST','TECHNICIAN')")
     public ApiResponse<List<TicketEvidence>> evidence(@PathVariable UUID id) {
@@ -143,10 +175,17 @@ public class TicketController {
         return ApiResponse.ok(tickets.parts());
     }
 
-    @PostMapping("/parts/{id}/stock")
+    @PutMapping("/parts/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
-    public ApiResponse<Part> stock(@PathVariable UUID id, @Valid @RequestBody Requests.StockAdjustment r) {
-        return ApiResponse.ok(tickets.receiveStock(id, r, current.get().id));
+    public ApiResponse<Part> updatePart(@PathVariable UUID id, @Valid @RequestBody Requests.UpdatePart r) {
+        return ApiResponse.ok(tickets.updatePart(id, r, current.get().id));
+    }
+
+    @DeleteMapping("/parts/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
+    public ApiResponse<Void> deletePart(@PathVariable UUID id) {
+        tickets.deletePart(id, current.get().id);
+        return ApiResponse.ok(null);
     }
 
     @PostMapping("/tickets/{id}/parts")

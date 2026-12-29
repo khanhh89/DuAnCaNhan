@@ -27,7 +27,13 @@ public class EvidenceStorageService {
         return target("intake-staging/" + UUID.randomUUID(), filename, contentType);
     }
 
+    private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
+
     private UploadTarget target(String prefix, String filename, String contentType) {
+        if (contentType != null && !contentType.isBlank()
+                && !ALLOWED_IMAGE_TYPES.contains(contentType.toLowerCase(Locale.ROOT))) {
+            throw com.repairhub.backend.common.DomainException.bad("Only JPG, PNG, or WEBP images are allowed");
+        }
         String safe = filename == null ? "evidence" : filename.replaceAll("[^A-Za-z0-9._-]", "_");
         String key = prefix + "/" + UUID.randomUUID() + "-" + safe;
         try {

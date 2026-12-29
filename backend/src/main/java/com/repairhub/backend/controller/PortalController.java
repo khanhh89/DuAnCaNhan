@@ -22,7 +22,7 @@ public class PortalController {
         return forwarded == null ? request.getRemoteAddr() : forwarded.split(",")[0].trim();
     }
 
-    @PostMapping("/lookup")
+    @PostMapping({"/lookup", "/tickets/lookup"})
     public ApiResponse<PortalTicketView> lookup(@Valid @RequestBody Requests.PortalLookup r,
             HttpServletRequest request) {
         return ApiResponse.ok(portal.lookup(r, clientIp(request)));

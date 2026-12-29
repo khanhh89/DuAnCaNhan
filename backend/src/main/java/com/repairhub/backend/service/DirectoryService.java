@@ -232,9 +232,20 @@ public class DirectoryService {
         if (!active && u.role == UserRole.ADMIN && users.findByDeletedAtIsNullOrderByFullNameAsc().stream()
                 .filter(x -> x.role == UserRole.ADMIN && x.status == AccountStatus.ACTIVE).count() <= 1)
             throw DomainException.conflict("Cannot disable the only active administrator");
+        if (!active && u.role == UserRole.TECHNICIAN) {
+            List<String> openCodes = tickets.findAll().stream()
+                    .filter(t -> id.equals(t.technicianId) && t.active
+                            && !Set.of(TicketStatus.DELIVERED, TicketStatus.CANCELLED).contains(t.status))
+                    .map(t -> t.ticketCode)
+                    .toList();
+            if (!openCodes.isEmpty())
+                throw DomainException.conflict("Technician still has open tickets: " + String.join(", ", openCodes));
+        }
         u.status = active ? AccountStatus.ACTIVE : AccountStatus.LOCKED;
         if (active)
             u.lockedUntil = null;
+        else
+            u.tokensRevokedAt = Instant.now();
         users.save(u);
         if (!active)
             refreshTokens.findByUserIdAndRevokedAtIsNull(id).forEach(t -> {
@@ -264,6 +275,7 @@ public class DirectoryService {
             u.role = r.role();
         if (r.branchId() != null)
             u.branchId = r.branchId();
+        u.tokensRevokedAt = Instant.now();
         users.save(u);
         refreshTokens.findByUserIdAndRevokedAtIsNull(id).forEach(t -> {
             t.revokedAt = Instant.now();
@@ -283,6 +295,7 @@ public class DirectoryService {
             throw DomainException.conflict("Cannot delete the only administrator");
         u.deletedAt = Instant.now();
         u.status = AccountStatus.DISABLED;
+        u.tokensRevokedAt = Instant.now();
         users.save(u);
         refreshTokens.findByUserIdAndRevokedAtIsNull(id).forEach(t -> {
             t.revokedAt = Instant.now();

@@ -17,6 +17,8 @@ public class Part extends BaseEntity {
     public BigDecimal unitPrice = BigDecimal.ZERO;
     @Column(nullable = false)
     public int stockQuantity;
+    @Column(name = "min_stock_quantity", nullable = false)
+    public int minStockQuantity = 5;
     @Column(nullable = false)
     public int warrantyMonths;
     @Column(nullable = false)

@@ -36,6 +36,9 @@ public class TicketService {
     private final PartUsageRepository usages;
     private final WarrantyRepository warranties;
     private final ReworkRepository reworks;
+    private final TicketNoteRepository notes;
+    private final BacklogAlertRepository backlogAlerts;
+    private final EvidenceStorageService storage;
     private final AuditService audit;
     private final NotificationService notifications;
     private final SecretEncryptionService encryption;
@@ -43,7 +46,8 @@ public class TicketService {
     public TicketService(RepairTicketRepository t, CustomerRepository c, DeviceRepository d, UserRepository u,
             BranchRepository b, SlaPolicyRepository s, TicketStatusHistoryRepository h, TicketEvidenceRepository e,
             QuotationRepository q, QuotationItemRepository qi, PartRepository p, LockedPartRepository lp,
-            PartUsageRepository pu, WarrantyRepository w, ReworkRepository rw, AuditService a, NotificationService n,
+            PartUsageRepository pu, WarrantyRepository w, ReworkRepository rw, TicketNoteRepository tn,
+            BacklogAlertRepository ba, EvidenceStorageService st, AuditService a, NotificationService n,
             SecretEncryptionService encryption) {
         tickets = t;
         customers = c;
@@ -60,6 +64,9 @@ public class TicketService {
         usages = pu;
         warranties = w;
         reworks = rw;
+        notes = tn;
+        backlogAlerts = ba;
+        storage = st;
         audit = a;
         notifications = n;
         this.encryption = encryption;
@@ -116,26 +123,52 @@ public class TicketService {
         if ((target == TicketStatus.ON_HOLD || target == TicketStatus.CANCELLED)
                 && (r.note() == null || r.note().trim().length() < 10))
             throw DomainException.bad("A reason of at least 10 characters is required");
-        if (target == TicketStatus.REPAIRING && !hasApprovedQuote(t.id))
+        if (t.status == TicketStatus.QA_CHECKING && target == TicketStatus.REPAIRING
+                && (r.note() == null || r.note().trim().length() < 5))
+            throw DomainException.bad("A note of at least 5 characters is required when returning from QA to repair");
+        if (target == TicketStatus.REPAIRING && !hasApprovedQuote(t.id) && !t.warrantyRepair)
             throw DomainException.conflict("An approved quotation is required before repair");
         if (target == TicketStatus.DELIVERED) {
             if (evidences.findByTicketIdOrderByCapturedAtAsc(id).stream().noneMatch(e -> e.phase.equals("HANDOVER")))
                 throw DomainException.conflict("Handover evidence is required before delivery");
             if (evidences.findByTicketIdOrderByCapturedAtAsc(id).stream().noneMatch(e -> e.phase.equals("INTAKE")))
                 throw DomainException.conflict("Intake evidence is required for before/after comparison");
+            if (Boolean.TRUE.equals(r.beforeAfterVerified()))
+                t.beforeAfterVerified = true;
         }
+        Instant now = Instant.now();
         TicketStatus old = t.status;
+        if ((old == TicketStatus.WAITING_CONFIRMATION || old == TicketStatus.ON_HOLD)
+                && target != TicketStatus.WAITING_CONFIRMATION && target != TicketStatus.ON_HOLD
+                && t.slaPausedAt != null) {
+            if (t.slaDueAt != null) {
+                t.slaDueAt = t.slaDueAt.plus(Duration.between(t.slaPausedAt, now));
+            }
+            t.slaPausedAt = null;
+        }
+        if ((target == TicketStatus.WAITING_CONFIRMATION || target == TicketStatus.ON_HOLD)
+                && t.slaPausedAt == null) {
+            t.slaPausedAt = now;
+        }
         t.status = target;
+        if (target == TicketStatus.COMPLETED) {
+            t.slaMet = t.slaDueAt == null || !now.isAfter(t.slaDueAt);
+        }
         if (target == TicketStatus.DELIVERED) {
-            t.deliveredAt = Instant.now();
-            t.closedAt = t.deliveredAt;
-            t.slaMet = t.slaDueAt == null || !t.deliveredAt.isAfter(t.slaDueAt);
+            t.deliveredAt = now;
+            t.closedAt = now;
+            if (t.slaMet == null)
+                t.slaMet = t.slaDueAt == null || !now.isAfter(t.slaDueAt);
             createWarranty(t);
         }
         if (target == TicketStatus.CANCELLED) {
-            t.closedAt = Instant.now();
+            t.closedAt = now;
             t.active = false;
+            usages.findAll().stream()
+                    .filter(u -> u.ticketId.equals(t.id) && u.returnedAt == null)
+                    .forEach(u -> returnPart(u.id, actor));
         }
+        touchActivity(t, now);
         tickets.save(t);
         history(t, old, target, actor, r.note());
         audit.record(actor, "STATUS_CHANGE", "TICKET", t.id, old, target, null);
@@ -156,12 +189,17 @@ public class TicketService {
             throw DomainException.bad("Technician must belong to the ticket branch");
         UUID previous = t.technicianId;
         t.technicianId = technician.id;
+        touchActivity(t, Instant.now());
         tickets.save(t);
         if (t.status == TicketStatus.RECEIVED) {
             TicketStatus old = t.status;
             t.status = TicketStatus.INSPECTING;
             tickets.save(t);
             history(t, old, t.status, actor, "Assigned to technician");
+        } else if (previous != null && !previous.equals(technician.id)) {
+            history(t, t.status, t.status, actor, "Reassigned technician: " + r.reason());
+            notifications.create(previous, "TICKET_REASSIGNED", "Ticket reassigned",
+                    t.ticketCode + " has been reassigned", id);
         }
         audit.record(actor, "ASSIGN_TECHNICIAN", "TICKET", id, previous, technician.id, null);
         notifications.create(technician.id, "TICKET_ASSIGNED", "New repair assigned",
@@ -467,9 +505,143 @@ public class TicketService {
         w.ticketId = t.id;
         w.deviceId = t.deviceId;
         w.customerId = t.customerId;
+        int months = usages.findAll().stream()
+                .filter(u -> u.ticketId.equals(t.id) && u.returnedAt == null)
+                .map(u -> parts.findById(u.partId).map(p -> p.warrantyMonths).orElse(0))
+                .max(Integer::compareTo)
+                .orElse(0);
         w.startDate = LocalDate.now();
-        w.endDate = w.startDate.plusMonths(3);
+        w.endDate = w.startDate.plusMonths(months > 0 ? months : 3);
         warranties.save(w);
+    }
+
+    public List<Map<String, Object>> techniciansWorkload() {
+        Instant now = Instant.now();
+        List<RepairTicket> all = tickets.findAll();
+        return users.findByDeletedAtIsNullOrderByFullNameAsc().stream()
+                .filter(u -> u.role == UserRole.TECHNICIAN && u.status == AccountStatus.ACTIVE)
+                .map(u -> {
+                    List<RepairTicket> mine = all.stream().filter(t -> u.id.equals(t.technicianId)).toList();
+                    long activeCount = mine.stream().filter(t -> !terminal(t.status)).count();
+                    long overdueCount = mine.stream().filter(t -> !terminal(t.status) && t.slaDueAt != null && t.slaDueAt.isBefore(now)).count();
+                    long nearSlaCount = mine.stream().filter(t -> !terminal(t.status) && t.slaDueAt != null && !t.slaDueAt.isBefore(now) && Duration.between(now, t.slaDueAt).toHours() <= 4).count();
+                    long deliveredCount = mine.stream().filter(t -> t.status == TicketStatus.DELIVERED).count();
+                    long slaMetCount = mine.stream().filter(t -> t.status == TicketStatus.DELIVERED && Boolean.TRUE.equals(t.slaMet)).count();
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("technicianId", u.id);
+                    m.put("fullName", u.fullName);
+                    m.put("branchId", u.branchId);
+                    m.put("activeTickets", activeCount);
+                    m.put("nearSlaTickets", nearSlaCount);
+                    m.put("overdueTickets", overdueCount);
+                    m.put("deliveredTickets", deliveredCount);
+                    m.put("slaRate", deliveredCount == 0 ? 100.0 : 100.0 * slaMetCount / deliveredCount);
+                    return m;
+                }).toList();
+    }
+
+    @Transactional
+    public TicketNote addNote(UUID ticketId, Requests.NoteInput r, UUID actor) {
+        RepairTicket t = get(ticketId);
+        String type = r.noteType().trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("DIAGNOSIS", "PROGRESS", "INTERNAL").contains(type))
+            throw DomainException.bad("Note type must be DIAGNOSIS, PROGRESS, or INTERNAL");
+        TicketNote n = new TicketNote();
+        n.ticketId = ticketId;
+        n.authorId = actor;
+        n.noteType = type;
+        n.content = r.content().trim();
+        notes.save(n);
+        touchActivity(t, Instant.now());
+        tickets.save(t);
+        audit.record(actor, "NOTE_ADDED", "TICKET", ticketId, null, Map.of("type", type), null);
+        return n;
+    }
+
+    public List<TicketNote> notes(UUID ticketId) {
+        get(ticketId);
+        return notes.findByTicketIdOrderByCreatedAtAsc(ticketId);
+    }
+
+    public Map<String, Object> costSummary(UUID ticketId) {
+        RepairTicket t = get(ticketId);
+        BigDecimal partsCost = usages.findAll().stream()
+                .filter(u -> u.ticketId.equals(ticketId) && u.returnedAt == null)
+                .map(u -> u.unitPrice.multiply(BigDecimal.valueOf(u.quantity)))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        Quotation latest = quotations.findByTicketIdOrderByVersionDesc(ticketId).stream().findFirst().orElse(null);
+        BigDecimal labor = latest != null ? latest.laborAmount : BigDecimal.ZERO;
+        BigDecimal discount = latest != null ? latest.discountAmount : BigDecimal.ZERO;
+        BigDecimal total = partsCost.add(labor).subtract(discount).max(BigDecimal.ZERO);
+        return Map.of("partsCost", partsCost, "laborCost", labor, "discountAmount", discount,
+                "totalCost", total, "estimatedCost", t.estimatedCost, "finalCost", t.finalCost);
+    }
+
+    @Transactional
+    public void deleteEvidence(UUID ticketId, UUID evidenceId, UUID actor) {
+        RepairTicket t = get(ticketId);
+        TicketEvidence e = evidences.findById(evidenceId).orElseThrow(() -> DomainException.notFound("Evidence"));
+        if (!e.ticketId.equals(ticketId))
+            throw DomainException.bad("Evidence does not belong to this ticket");
+        if ("INTAKE".equals(e.phase) && t.status != TicketStatus.RECEIVED)
+            throw DomainException.conflict("Cannot delete INTAKE evidence after ticket leaves RECEIVED status");
+        evidences.delete(e);
+        audit.record(actor, "EVIDENCE_DELETED", "EVIDENCE", evidenceId, e.objectKey, null, null);
+    }
+
+    public Map<String, Object> evidenceComparison(UUID ticketId) {
+        List<TicketEvidence> all = evidence(ticketId);
+        List<Map<String, Object>> intake = all.stream().filter(e -> "INTAKE".equals(e.phase)).map(this::evidenceView).toList();
+        List<Map<String, Object>> repair = all.stream().filter(e -> "REPAIR".equals(e.phase)).map(this::evidenceView).toList();
+        List<Map<String, Object>> handover = all.stream().filter(e -> "HANDOVER".equals(e.phase)).map(this::evidenceView).toList();
+        return Map.of("intake", intake, "repair", repair, "handover", handover);
+    }
+
+    private Map<String, Object> evidenceView(TicketEvidence e) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", e.id);
+        m.put("phase", e.phase);
+        m.put("objectKey", e.objectKey);
+        m.put("downloadUrl", e.objectKey != null && e.objectKey.startsWith("http") ? e.objectKey : storage.createDownloadUrl(e.objectKey));
+        m.put("capturedAt", e.capturedAt);
+        m.put("description", e.description);
+        return m;
+    }
+
+    @Transactional
+    public Part updatePart(UUID id, Requests.UpdatePart r, UUID actor) {
+        Part p = parts.findById(id).orElseThrow(() -> DomainException.notFound("Part"));
+        if (r.name() != null && !r.name().isBlank()) p.name = r.name().trim();
+        if (r.compatibleModel() != null) p.compatibleModel = r.compatibleModel();
+        if (r.unit() != null && !r.unit().isBlank()) p.unit = r.unit().trim();
+        if (r.unitPrice() != null) p.unitPrice = r.unitPrice();
+        if (r.minStockQuantity() != null) p.minStockQuantity = r.minStockQuantity();
+        if (r.warrantyMonths() != null) p.warrantyMonths = r.warrantyMonths();
+        parts.save(p);
+        audit.record(actor, "UPDATE", "PART", id, null, p, null);
+        return p;
+    }
+
+    @Transactional
+    public void deletePart(UUID id, UUID actor) {
+        Part p = parts.findById(id).orElseThrow(() -> DomainException.notFound("Part"));
+        p.active = false;
+        parts.save(p);
+        audit.record(actor, "SOFT_DELETE", "PART", id, null, "inactive", null);
+    }
+
+    public List<PartUsage> ticketParts(UUID ticketId) {
+        get(ticketId);
+        return usages.findAll().stream().filter(u -> u.ticketId.equals(ticketId)).toList();
+    }
+
+    private void touchActivity(RepairTicket t, Instant now) {
+        t.lastActivityAt = now;
+        backlogAlerts.findByTicketIdAndStatus(t.id, "OPEN").forEach(a -> {
+            a.status = "RESOLVED";
+            a.resolvedAt = now;
+            backlogAlerts.save(a);
+        });
     }
 
     private void notifyTicket(RepairTicket t, String type, String title, String body) {

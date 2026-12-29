@@ -26,6 +26,15 @@ public class ApiExceptionHandler {
                 .body(Map.of("success", false, "message", "A record with the same unique value already exists"));
     }
 
+    @ExceptionHandler({
+            org.springframework.security.access.AccessDeniedException.class,
+            org.springframework.security.authorization.AuthorizationDeniedException.class
+    })
+    public ResponseEntity<Map<String, Object>> accessDenied(Exception e) {
+        return ResponseEntity.status(403)
+                .body(Map.of("success", false, "message", "Access denied", "timestamp", Instant.now().toString()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> unexpected(Exception e) {
         return ResponseEntity.status(500).body(Map.of("success", false, "message", "Internal server error"));

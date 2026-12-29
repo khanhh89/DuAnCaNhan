@@ -14,6 +14,8 @@ public class SlaPolicy extends BaseEntity {
     public TicketPriority priority;
     @Column(name = "target_minutes", nullable = false)
     public int targetMinutes;
+    @Column(name = "warning_threshold_percent", nullable = false)
+    public int warningThresholdPercent = 80;
     @Column(nullable = false)
     public boolean active = true;
 }

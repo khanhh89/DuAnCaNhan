@@ -8,6 +8,8 @@ import java.util.UUID;
 public class AuditLog extends BaseEntity {
     @Column(name = "actor_id")
     public UUID actorId;
+    @Column(name = "actor_role", length = 32)
+    public String actorRole;
     @Column(nullable = false)
     public String action;
     @Column(nullable = false)

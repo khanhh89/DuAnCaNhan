@@ -42,8 +42,21 @@ public final class Requests {
                         java.time.Instant expectedCompletionAt, List<EvidenceInput> evidences) {
         }
 
-        public record Transition(@NotNull TicketStatus status, String note) {
+        public record Transition(@NotNull TicketStatus status, String note, Boolean beforeAfterVerified) {
+        public Transition(TicketStatus status, String note) {
+            this(status, note, null);
         }
+    }
+
+    public record NoteInput(@NotBlank String noteType, @NotBlank String content) {
+    }
+
+    public record UpdatePart(String name, String compatibleModel, String unit,
+            @DecimalMin("0") BigDecimal unitPrice, @Min(0) Integer minStockQuantity, @Min(0) Integer warrantyMonths) {
+    }
+
+    public record ManualWarranty(@NotNull UUID ticketId, @Min(1) int warrantyMonths, String note) {
+    }
 
         public record Assign(@NotNull UUID technicianId, @NotBlank String reason) {
         }

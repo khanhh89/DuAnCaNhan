@@ -16,12 +16,15 @@ public class AuthService {
     private final RefreshTokenRepository refresh;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
+    private final AuditService audit;
 
-    public AuthService(UserRepository u, RefreshTokenRepository r, PasswordEncoder e, JwtService j) {
+    public AuthService(UserRepository u, RefreshTokenRepository r, PasswordEncoder e, JwtService j,
+            AuditService audit) {
         users = u;
         refresh = r;
         encoder = e;
         jwt = j;
+        this.audit = audit;
     }
 
     @Transactional
@@ -35,6 +38,8 @@ public class AuthService {
             u.failedLoginCount = 0;
             u.loginFailureWindowStart = null;
         }
+        if (u.status == AccountStatus.DISABLED)
+            throw DomainException.forbidden("Tài khoản đã bị vô hiệu hóa");
         if (u.status != AccountStatus.ACTIVE)
             throw DomainException.forbidden("Tài khoản của bạn đã bị khóa, vui lòng liên hệ Quản trị viên");
         if (u.loginFailureWindowStart == null
@@ -47,6 +52,9 @@ public class AuthService {
             if (u.failedLoginCount >= 5) {
                 u.lockedUntil = now.plus(Duration.ofMinutes(15));
                 u.status = AccountStatus.LOCKED;
+                audit.record(u.id, "ACCOUNT_AUTO_LOCKED", "USER", u.id, null, "LOCKED_15M", null);
+            } else {
+                audit.record(u.id, "LOGIN_FAILED", "USER", u.id, null, Map.of("failedCount", u.failedLoginCount), null);
             }
             users.save(u);
             throw DomainException.unauthorized("Email hoặc mật khẩu không chính xác");
@@ -56,6 +64,7 @@ public class AuthService {
         u.loginFailureWindowStart = null;
         u.lastLoginAt = now;
         users.save(u);
+        audit.record(u.id, "LOGIN_SUCCESS", "USER", u.id, null, Map.of("role", u.role.name()), null);
         return issue(u);
     }
 
@@ -85,6 +94,7 @@ public class AuthService {
             users.findById(t.userId).ifPresent(u -> {
                 u.tokensRevokedAt = now;
                 users.save(u);
+                audit.record(u.id, "LOGOUT", "USER", u.id, null, "LOGOUT", null);
             });
         });
     }
