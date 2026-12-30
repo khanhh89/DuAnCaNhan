@@ -19,3 +19,22 @@ export function refresh(refreshToken?: string): Promise<AuthResult> {
 export function logout(refreshToken?: string): Promise<void> {
   return apiPost("/auth/logout", refreshToken ? { refreshToken } : {});
 }
+
+export function loginWithGoogle(idToken: string): Promise<AuthResult> {
+  return apiPost("/auth/google", { idToken });
+}
+
+export function loginWithFacebook(accessToken: string): Promise<AuthResult> {
+  return apiPost("/auth/facebook", { accessToken });
+}
+
+export function loginWithApple(idToken: string, fullName?: string): Promise<AuthResult> {
+  return apiPost("/auth/apple", { idToken, fullName });
+}
+
+export function exchangeOAuthCode(
+  provider: string,
+  payload: { code?: string; redirectUri?: string; idToken?: string; fullName?: string },
+): Promise<AuthResult> {
+  return apiPost(`/auth/oauth/${encodeURIComponent(provider)}/callback`, payload);
+}

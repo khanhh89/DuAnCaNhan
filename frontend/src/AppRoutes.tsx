@@ -7,6 +7,7 @@ import PublicLayout from "./layouts/PublicLayout";
 const StaffLayout = lazy(() => import("./layouts/StaffLayout"));
 const LandingPage = lazy(() => import("./pages/public/LandingPage"));
 const LoginPage = lazy(() => import("./pages/public/LoginPage"));
+const OAuthCallbackPage = lazy(() => import("./pages/public/OAuthCallbackPage"));
 const CustomerPortalPage = lazy(() => import("./pages/public/CustomerPortalPage"));
 
 const DashboardPage = lazy(() => import("./pages/staff/DashboardPage"));
@@ -43,6 +44,7 @@ export default function AppRoutes() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/auth/callback/:provider" element={<OAuthCallbackPage />} />
           <Route path="/tra-cuu" element={<CustomerPortalPage />} />
         </Route>
 

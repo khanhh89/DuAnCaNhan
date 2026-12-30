@@ -14,7 +14,9 @@ public class User extends BaseEntity {
     public String email;
     @Column(length = 32)
     public String phone;
-    @Column(nullable = false)
+    @Column(name = "avatar_url", columnDefinition = "text")
+    public String avatarUrl;
+    @Column(name = "password_hash")
     public String passwordHash;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 24)

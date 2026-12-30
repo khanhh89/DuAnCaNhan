@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import { loginCustomerAccount, registerCustomerAccount } from "../../api/portal";
+import SocialLoginButtons from "../../components/SocialLoginButtons";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) || "/api";
 
@@ -52,9 +54,37 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [isRegisterMode, setIsRegisterMode] = useState(false);
+  const [custName, setCustName] = useState("");
+  const [custPhone, setCustPhone] = useState("");
+  const [custEmail, setCustEmail] = useState("");
+  const [custPassword, setCustPassword] = useState("");
 
   if (auth?.user) {
     return <Navigate to="/staff" replace />;
+  }
+
+  async function handleRegisterSubmit(e: FormEvent) {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const account = await registerCustomerAccount({
+        fullName: custName.trim(),
+        phone: custPhone.trim(),
+        email: custEmail.trim() || undefined,
+        password: custPassword,
+      });
+      localStorage.setItem("repairhub.customerAccount", JSON.stringify(account));
+      toast.success("Đăng ký thành công!", `Xin chào ${account.fullName}.`);
+      navigate("/tra-cuu", { replace: true });
+    } catch (err) {
+      toast.error(
+        "Đăng ký thất bại",
+        err instanceof Error ? err.message : "Vui lòng kiểm tra lại thông tin.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
@@ -106,13 +136,24 @@ export default function LoginPage() {
       const payload = await response.json().catch(() => null);
 
       if (!response.ok) {
-        const message =
-          payload?.message ||
-          (response.status === 401 || response.status === 403
-            ? "Tài khoản hoặc mật khẩu không chính xác."
-            : "Đăng nhập thất bại. Vui lòng kiểm tra lại kết nối máy chủ.");
-        toast.error("Đăng nhập thất bại", message);
-        return;
+        try {
+          const customerAcc = await loginCustomerAccount({
+            identifier: cleanUser,
+            password,
+          });
+          localStorage.setItem("repairhub.customerAccount", JSON.stringify(customerAcc));
+          toast.success("Đăng nhập thành công!", `Xin chào ${customerAcc.fullName}.`);
+          navigate("/tra-cuu", { replace: true });
+          return;
+        } catch {
+          const message =
+            payload?.message ||
+            (response.status === 401 || response.status === 403
+              ? "Tài khoản hoặc mật khẩu không chính xác."
+              : "Đăng nhập thất bại. Vui lòng kiểm tra lại kết nối máy chủ.");
+          toast.error("Đăng nhập thất bại", message);
+          return;
+        }
       }
 
       const data = payload?.data ?? payload;
@@ -153,7 +194,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-white text-slate-900 font-sans flex flex-col selection:bg-[#146c60] selection:text-white">
       {/* ==================== TOP HEADER ==================== */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[74px] flex items-center justify-between gap-4">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-[74px] flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-3 shrink-0 group">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#146c60] to-[#0d9488] text-white flex items-center justify-center shadow-md shadow-teal-800/25">
               <Wrench size={20} />
@@ -262,13 +303,80 @@ export default function LoginPage() {
                     <KeyRound size={20} />
                   </div>
                   <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                    Đăng nhập Cổng nội bộ
+                    {isRegisterMode ? "Đăng ký tài khoản" : "Đăng nhập RepairHub"}
                   </h2>
                   <p className="text-xs sm:text-[13px] text-slate-500 mt-1">
-                    Nhập tài khoản nhân sự được cấp bởi Quản trị viên hệ thống.
+                    {isRegisterMode
+                      ? "Tạo tài khoản khách hàng để đặt lịch và theo dõi tiến độ sửa chữa."
+                      : "Đăng nhập chung cho Khách hàng, Kỹ thuật viên, Lễ tân & Quản trị viên."}
                   </p>
                 </div>
 
+                {isRegisterMode ? (
+                  <form onSubmit={(e) => void handleRegisterSubmit(e)} className="space-y-3.5 text-xs">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Họ và tên *</label>
+                      <input
+                        required
+                        value={custName}
+                        onChange={(e) => setCustName(e.target.value)}
+                        placeholder="Nguyễn Văn An"
+                        className="w-full h-10 px-3 rounded-xl border border-slate-300"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Số điện thoại *</label>
+                      <input
+                        required
+                        value={custPhone}
+                        onChange={(e) => setCustPhone(e.target.value)}
+                        placeholder="0912345678"
+                        className="w-full h-10 px-3 rounded-xl border border-slate-300 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Email (tùy chọn)</label>
+                      <input
+                        type="email"
+                        value={custEmail}
+                        onChange={(e) => setCustEmail(e.target.value)}
+                        placeholder="an.nv@gmail.com"
+                        className="w-full h-10 px-3 rounded-xl border border-slate-300"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Mật khẩu *</label>
+                      <input
+                        required
+                        type="password"
+                        value={custPassword}
+                        onChange={(e) => setCustPassword(e.target.value)}
+                        placeholder="Nhập mật khẩu..."
+                        className="w-full h-10 px-3 rounded-xl border border-slate-300"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full h-11 rounded-xl bg-[#146c60] hover:bg-[#0f544b] text-white font-bold text-sm cursor-pointer disabled:opacity-50"
+                    >
+                      {isSubmitting ? "Đang xử lý..." : "Đăng ký tài khoản"}
+                    </button>
+                    <div className="text-center pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setIsRegisterMode(false)}
+                        className="font-bold text-[#146c60] hover:underline cursor-pointer"
+                      >
+                        Đã có tài khoản? Đăng nhập ngay
+                      </button>
+                    </div>
+                    <SocialLoginButtons
+                      disabled={isSubmitting}
+                      onError={(msg) => toast.error("Đăng nhập thất bại", msg)}
+                    />
+                  </form>
+                ) : (
                 <form onSubmit={handleLogin} noValidate className="space-y-4">
                   {/* Username / Email */}
                   <div>
@@ -395,7 +503,23 @@ export default function LoginPage() {
                       </>
                     )}
                   </motion.button>
+
+                  <div className="text-center text-xs pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setIsRegisterMode(true)}
+                      className="font-bold text-[#146c60] hover:underline cursor-pointer"
+                    >
+                      Chưa có tài khoản khách hàng? Đăng ký ngay
+                    </button>
+                  </div>
+
+                  <SocialLoginButtons
+                    disabled={isSubmitting}
+                    onError={(msg) => toast.error("Đăng nhập thất bại", msg)}
+                  />
                 </form>
+                )}
               </div>
             </motion.div>
           </div>

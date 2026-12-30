@@ -288,6 +288,12 @@ export default function LandingPage() {
 
   function handleQuickBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const hasAccount = Boolean(localStorage.getItem("repairhub.customerAccount"));
+    if (!hasAccount) {
+      toast.warning("Yêu cầu tài khoản", "Vui lòng tạo tài khoản hoặc đăng nhập trước khi đặt lịch sửa chữa.");
+      navigate("/login");
+      return;
+    }
     if (!bookingNamePhone.trim()) {
       toast.warning("Thiếu thông tin liên hệ", "Vui lòng nhập họ tên và số điện thoại của bạn.");
       return;
@@ -442,13 +448,13 @@ export default function LandingPage() {
             </button>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <Link
               to="/login"
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-teal-300 bg-white text-[#0f4c43] text-xs sm:text-[13px] font-bold hover:bg-[#146c60] hover:text-white hover:border-[#146c60] transition-all whitespace-nowrap"
             >
               <KeyRound size={14} className="text-[#c84b11]" />
-              Cổng nội bộ
+              Đăng ký / Đăng nhập
             </Link>
             <a
               href="tel:19006868"

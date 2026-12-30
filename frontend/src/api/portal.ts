@@ -48,6 +48,49 @@ export async function lookupPortalTicket(
   return response.data.data;
 }
 
+export type CustomerAccountProfile = {
+  id: string;
+  customerId: string;
+  fullName: string;
+  phone: string;
+  email: string;
+};
+
+export async function registerCustomerAccount(input: {
+  fullName: string;
+  phone: string;
+  email?: string;
+  password: string;
+}): Promise<CustomerAccountProfile> {
+  const response = await api.post<ApiResponse<CustomerAccountProfile>>("/portal/register", input);
+  return response.data.data;
+}
+
+export async function loginCustomerAccount(input: {
+  identifier: string;
+  password: string;
+}): Promise<CustomerAccountProfile> {
+  const response = await api.post<ApiResponse<CustomerAccountProfile>>("/portal/login", input);
+  return response.data.data;
+}
+
+export async function listCustomerTickets(customerId: string): Promise<Array<{
+  id: string;
+  ticketCode: string;
+  status: string;
+  priority: string;
+  receivedAt: string;
+}>> {
+  const response = await api.get<ApiResponse<Array<{
+    id: string;
+    ticketCode: string;
+    status: string;
+    priority: string;
+    receivedAt: string;
+  }>>>("/portal/my-tickets", { params: { customerId } });
+  return response.data.data;
+}
+
 export async function submitQuoteDecision(
   code: string,
   phoneLast4: string,
